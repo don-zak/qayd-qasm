@@ -15,7 +15,7 @@ dependencies = []
 
 [project.urls]
 Homepage = "https://zaxam.net"
-Repository = "https://github.com"
+Repository = "https://github.com/don-zak/qayd-qasm"
 
 [project.scripts]
 qayd-qasm = "qayd_qasm.cli:main"
