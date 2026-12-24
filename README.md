@@ -7,7 +7,7 @@ Part of the **[ZAXAM-TECH](https://zaxam.net)** independent software portfolio â
 
 ## Quickstart
 ```bash
-pip install git+https://github.com
+pip install git+https://github.com/don-zak/qayd-qasm.git
 python examples/benchmark_simulation.py
 ```
 
