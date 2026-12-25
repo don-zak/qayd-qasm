@@ -9,10 +9,10 @@ class QPUCalibrationProfile:
     two_qubit_error: float
     gate_time_1q_ns: float = 35.0
     gate_time_2q_ns: float = 300.0
-    noise_psd_amp_hz: float = 1.5e10
+    noise_psd_amp_hz: float = 1.5e8
 
 PRESET_PROFILES = {
-    "ibm_brisbane_sim": QPUCalibrationProfile("ibm_brisbane_sim", 210.0, 140.0, 2.5e-4, 7.8e-3, 35.0, 300.0, 1.2e10),
-    "rigetti_ankaa_sim": QPUCalibrationProfile("rigetti_ankaa_sim", 45.0, 32.0, 8.0e-4, 1.5e-2, 40.0, 280.0, 4.5e10),
-    "ideal_fault_tolerant": QPUCalibrationProfile("ideal_fault_tolerant", 5000.0, 4000.0, 1e-6, 1e-5, 20.0, 100.0, 1.0e6),
+    "ibm_brisbane_sim": QPUCalibrationProfile("ibm_brisbane_sim", 210.0, 140.0, 2.5e-4, 7.8e-3, 35.0, 300.0, 1.2e8),
+    "rigetti_ankaa_sim": QPUCalibrationProfile("rigetti_ankaa_sim", 45.0, 32.0, 8.0e-4, 1.5e-2, 40.0, 280.0, 4.5e8),
+    "ideal_fault_tolerant": QPUCalibrationProfile("ideal_fault_tolerant", 5000.0, 4000.0, 1e-6, 1e-5, 20.0, 100.0, 1.0e4),
 }
