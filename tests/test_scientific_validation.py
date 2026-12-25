@@ -9,7 +9,7 @@ def test_filter_function_xy4_suppresses_phase_variance():
 
 def test_xy4_improves_or_preserves_fidelity():
     prof = PRESET_PROFILES["rigetti_ankaa_sim"]
-    qasm = 'OPENQASM 3.0;\ninclude "stdgates.inc";\nqubit[4] q;\nh q[0];\ncx q[0], q[1];\ncx q[1], q[2];\ncx q[2], q[3];\n'
+    qasm = 'OPENQASM 3.0;\ninclude "stdgates.inc";\nqubit[5] q;\nh q[0];\nrx(pi/2) q[4];\ncx q[0], q[1];\ncz q[1], q[2];\necr q[2], q[3];\ncx q[3], q[1];\ncx q[1], q[2];\ncx q[2], q[4];\n'
     rep = QAYDQASMCompiler(prof).compile(qasm)
     assert rep.shielded_fidelity_pct >= rep.raw_fidelity_pct
     assert 0.0 < rep.structural_safety_psi <= 1.0
@@ -37,3 +37,4 @@ def test_n_greater_than_7_approximation_path():
 def test_cli_machine_id_runs():
     res = subprocess.run([sys.executable, "-m", "qayd_qasm.cli", "--machine-id"], capture_output=True, text=True, check=True)
     assert len(res.stdout.strip()) >= 12
+
