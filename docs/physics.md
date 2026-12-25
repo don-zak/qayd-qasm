@@ -1,4 +1,4 @@
-﻿# Physical & Mathematical Specification (`qayd-qasm` v0.5.1)
+# Physical & Mathematical Specification (`qayd-qasm` v0.5.1)
 
 ## 1. Analytical Filter-Function Phase Variance
 Under $1/f^\alpha$ dephasing noise power spectral density $S_\phi(\omega) = A / \omega^\alpha$, accumulated phase variance over an idle window $\tau$ is integrated as:

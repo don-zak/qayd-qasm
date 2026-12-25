@@ -17,3 +17,11 @@ keywords:
   - error-suppression
 
 doi: 10.5281/zenodo.25622369
+references:
+  - type: article
+    title: "Processual AI: A Self-Healing Multi-Agent Framework Governed by a Continuity Index (Psi)"
+    authors:
+      - family-names: "Essamit"
+        given-names: "Zakaria"
+    year: 2026
+    doi: "10.21203/rs.3.rs-8845292/v1"
