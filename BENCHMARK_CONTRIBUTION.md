@@ -1,18 +1,12 @@
-# Community Benchmark Sharing & Pro License Reward Program
+﻿# Community Benchmark Contribution Guide (`v0.5.1`)
 
-**QA(YD+SM)** operates 100% offline with **zero automatic telemetry**. Your quantum circuits never leave your machine.
+Contribute reproducible OpenQASM 3.0 decoherence & dynamical decoupling benchmarks to **QA(YD+SM)** (`qayd-qasm`) and receive a complimentary **6-month Academic License** for `qayd_qasm_pro` (unlimited qubits + asymmetric Uhrig `UDD` sequences + `SHA3-256` execution certificates).
 
-However, empirical benchmark comparisons across diverse circuits and QPU backends help validate noise-suppression performance for the broader research community.
+## Supported Gate Set in Exact Density-Matrix Evaluator (`N <= 7`)
+* **Single-Qubit Fixed:** `h`, `x`, `y`, `z`, `s`, `t`
+* **Single-Qubit Parametric:** `rx(theta)`, `ry(theta)`, `rz(theta)`
+* **Two-Qubit Entangling:** `cx`, `cz`, `ecr`
 
-## How to Share an Optional Comparison Report (Privacy-Preserving)
-1. Run the compiler with the `--export-report` flag:
-   ```bash
-   qayd-qasm your_circuit.qasm --export-report
-   ```
-2. Inspect the generated **`qayd_benchmark_proof.json`** file. It contains **only** aggregate numerical metrics (qubit count, entangling depth, injected DD pulses, stability index, and estimated shot savings)—**zero OpenQASM source code**.
-3. Submit your report via:
-   * **GitHub Discussions / Issues:** Open a post in the `Benchmarks & Hardware Runs` category on `don-zak/qayd-qasm`.
-   * **Direct Email:** Send to `contact@zaxam.net`.
-
-## Researcher Reward
-Contributors who share verified comparison reports from physical QPU runs (e.g., IBM Quantum Open Plan) receive a complimentary **6-month Academic Pro License (`qayd_qasm_pro`)** bound to their hardware fingerprint (`qayd-qasm --machine-id`).
+## Submission Workflow
+1. Run `python examples/benchmark_simulation.py` or `qayd-qasm your_circuit.qasm --export-report` (exports anonymized metrics without exposing raw QASM source).
+2. Open a Pull Request on [`don-zak/qayd-qasm`](https://github.com) or send your JSON benchmark report and `qayd-qasm --machine-id` output to **contact@zaxam.net**.

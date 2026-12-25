@@ -1,16 +1,16 @@
-from qayd_qasm.calibration import PRESET_PROFILES
-from qayd_qasm.rewriter import QAYDQASMCompiler
-from qayd_qasm.benchmark import evaluate_benchmark
+﻿from qayd_qasm import QAYDQASMCompiler, PRESET_PROFILES, evaluate_benchmark
 
 DEEP_IDLE_QASM = """
 OPENQASM 3.0;
 include "stdgates.inc";
 qubit[5] q;
 h q[0];
-h q[4];
+rx(pi/2) q[4];
 cx q[0], q[1];
-cx q[1], q[2];
-cx q[2], q[3];
+cz q[1], q[2];
+rz(pi/4) q[2];
+ecr q[2], q[3];
+ry(pi/3) q[3];
 cx q[3], q[1];
 cx q[1], q[2];
 cx q[2], q[4];
@@ -21,7 +21,7 @@ def main():
     report = QAYDQASMCompiler(profile=profile).compile(DEEP_IDLE_QASM)
     bench = evaluate_benchmark(report)
     print("=" * 72)
-    print("QA(YD+SM) v0.5.0 — FILTER-FUNCTION DD & CGT SAFETY FACTOR BENCHMARK")
+    print("QA(YD+SM) v0.5.1 — FILTER-FUNCTION DD & CGT SAFETY FACTOR BENCHMARK")
     print("=" * 72)
     print(f"Admission Gate Status    : {report.admission_status}")
     print(f"Collapse Index (Lambda)  : {report.collapse_index_lambda} | Structural Safety (Psi): {report.structural_safety_psi}")

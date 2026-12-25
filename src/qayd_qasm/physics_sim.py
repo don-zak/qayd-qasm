@@ -1,4 +1,4 @@
-import math
+﻿import ast, cmath, math, operator, re
 from dataclasses import dataclass
 from .calibration import QPUCalibrationProfile
 from .parser import ParsedCircuit, parse_openqasm
@@ -11,143 +11,161 @@ class PhysicalFidelityReport:
     net_fidelity_gain_pct: float
     total_duration_ns: float
 
-def _apply_1q_unitary(rho: list[list[complex]], n: int, target: int, u: list[list[complex]]) -> list[list[complex]]:
-    dim = 1 << n
-    bit = n - 1 - target
+_OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.USub: operator.neg}
+
+def _eval_num(node):
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)): return float(node.value)
+    if isinstance(node, ast.Name) and node.id in ("pi", "tau"): return math.pi if node.id == "pi" else math.tau
+    if isinstance(node, ast.BinOp) and type(node.op) in _OPS: return _OPS[type(node.op)](_eval_num(node.left), _eval_num(node.right))
+    if isinstance(node, ast.UnaryOp) and type(node.op) in _OPS: return _OPS[type(node.op)](_eval_num(node.operand))
+    raise ValueError("Bad angle")
+
+def _extract_angle(raw: str) -> float:
+    m = re.search(r"\(([^)]+)\)", raw)
+    return _eval_num(ast.parse(m.group(1).strip(), mode="eval").body) if m else 0.0
+
+def _rot_u(op: str, theta: float):
+    c, s = math.cos(0.5 * theta), math.sin(0.5 * theta)
+    if op == "rx": return [[c + 0j, -1j * s], [-1j * s, c + 0j]]
+    if op == "ry": return [[c + 0j, -s + 0j], [s + 0j, c + 0j]]
+    return [[cmath.exp(-0.5j * theta), 0j], [0j, cmath.exp(0.5j * theta)]]
+
+def _apply_1q(rho, n: int, targ: int, u):
+    dim, bit = 1 << n, n - 1 - targ
     out = [row[:] for row in rho]
     for i in range(dim):
         if not ((i >> bit) & 1):
             i0, i1 = i, i | (1 << bit)
             for j in range(dim):
                 a, b = out[i0][j], out[i1][j]
-                out[i0][j] = u[0][0] * a + u[0][1] * b
-                out[i1][j] = u[1][0] * a + u[1][1] * b
+                out[i0][j], out[i1][j] = u[0][0]*a + u[0][1]*b, u[1][0]*a + u[1][1]*b
     for i in range(dim):
         for j in range(dim):
             if not ((j >> bit) & 1):
                 j0, j1 = j, j | (1 << bit)
                 a, b = out[i][j0], out[i][j1]
-                out[i][j0] = a * u[0][0].conjugate() + b * u[0][1].conjugate()
-                out[i][j1] = a * u[1][0].conjugate() + b * u[1][1].conjugate()
+                out[i][j0] = a*u[0][0].conjugate() + b*u[0][1].conjugate()
+                out[i][j1] = a*u[1][0].conjugate() + b*u[1][1].conjugate()
     return out
 
-def _apply_cx(rho: list[list[complex]], n: int, ctrl: int, targ: int) -> list[list[complex]]:
-    dim = 1 << n
-    c_bit, t_bit = n - 1 - ctrl, n - 1 - targ
-    perm = [(idx ^ (1 << t_bit)) if ((idx >> c_bit) & 1) else idx for idx in range(dim)]
+def _apply_2q(rho, n: int, q0: int, q1: int, u4):
+    dim, b0, b1 = 1 << n, n - 1 - q0, n - 1 - q1
+    out = [row[:] for row in rho]
+    for base in range(dim):
+        if not ((base >> b0) & 1) and not ((base >> b1) & 1):
+            idx = [base, base | (1 << b1), base | (1 << b0), base | (1 << b0) | (1 << b1)]
+            for j in range(dim):
+                v = [out[idx[r]][j] for r in range(4)]
+                for r in range(4): out[idx[r]][j] = sum(u4[r][c] * v[c] for c in range(4))
+    for i in range(dim):
+        for base in range(dim):
+            if not ((base >> b0) & 1) and not ((base >> b1) & 1):
+                idx = [base, base | (1 << b1), base | (1 << b0), base | (1 << b0) | (1 << b1)]
+                v = [out[i][idx[c]] for c in range(4)]
+                for c in range(4): out[i][idx[c]] = sum(v[r] * u4[c][r].conjugate() for r in range(4))
+    return out
+
+def _apply_cx(rho, n: int, c: int, t: int):
+    dim, cb, tb = 1 << n, n - 1 - c, n - 1 - t
+    perm = [(x ^ (1 << tb)) if ((x >> cb) & 1) else x for x in range(dim)]
     return [[rho[perm[i]][perm[j]] for j in range(dim)] for i in range(dim)]
 
-def _apply_kraus_1q(rho: list[list[complex]], n: int, target: int, kraus_ops: list[list[list[complex]]]) -> list[list[complex]]:
+def _apply_cz(rho, n: int, q0: int, q1: int):
+    dim, b0, b1 = 1 << n, n - 1 - q0, n - 1 - q1
+    s = [-1.0 if (((x >> b0) & 1) and ((x >> b1) & 1)) else 1.0 for x in range(dim)]
+    return [[rho[i][j] * s[i] * s[j] for j in range(dim)] for i in range(dim)]
+
+def _kraus_1q(rho, n: int, targ: int, ops):
     dim = 1 << n
     acc = [[0j] * dim for _ in range(dim)]
-    for k_op in kraus_ops:
-        term = _apply_1q_unitary(rho, n, target, k_op)
+    for k in ops:
+        t = _apply_1q(rho, n, targ, k)
         for i in range(dim):
-            for j in range(dim):
-                acc[i][j] += term[i][j]
+            for j in range(dim): acc[i][j] += t[i][j]
     return acc
 
-def _decohere_idle_window(rho: list[list[complex]], n: int, qubit: int, dt_ns: float, profile: QPUCalibrationProfile, dd_active: bool) -> list[list[complex]]:
-    if dt_ns <= 0.0:
-        return rho
-    gamma_1 = 1.0 - math.exp(-(dt_ns / 1000.0) / profile.t1_us)
-    k0_amp = [[1.0 + 0j, 0j], [0j, math.sqrt(max(0.0, 1.0 - gamma_1)) + 0j]]
-    k1_amp = [[0j, math.sqrt(max(0.0, gamma_1)) + 0j], [0j, 0j]]
-    rho = _apply_kraus_1q(rho, n, qubit, [k0_amp, k1_amp])
+def _decohere(rho, n: int, q: int, dt: float, prof: QPUCalibrationProfile, dd: bool):
+    if dt <= 0.0: return rho
+    g1 = 1.0 - math.exp(-(dt / 1000.0) / prof.t1_us)
+    rho = _kraus_1q(rho, n, q, [[[1+0j, 0j], [0j, math.sqrt(max(0.0, 1-g1))+0j]], [[0j, math.sqrt(max(0.0, g1))+0j], [0j, 0j]]])
+    gp = 1.0 - math.exp(-compute_phase_variance(dt, prof, "XY4" if dd else "FREE"))
+    return _kraus_1q(rho, n, q, [[[1+0j, 0j], [0j, math.sqrt(max(0.0, 1-gp))+0j]], [[0j, 0j], [0j, math.sqrt(max(0.0, gp))+0j]]])
 
-    sigma_sq = compute_phase_variance(dt_ns, profile, "XY4" if dd_active else "FREE")
-    gamma_phi = 1.0 - math.exp(-sigma_sq)
-    k0_ph = [[1.0 + 0j, 0j], [0j, math.sqrt(max(0.0, 1.0 - gamma_phi)) + 0j]]
-    k1_ph = [[0j, 0j], [0j, math.sqrt(max(0.0, gamma_phi)) + 0j]]
-    return _apply_kraus_1q(rho, n, qubit, [k0_ph, k1_ph])
+def _depol_1q(rho, n: int, q: int, p: float):
+    if p <= 0.0: return rho
+    c0, c1 = math.sqrt(max(0.0, 1 - 0.75*p)), math.sqrt(max(0.0, 0.25*p))
+    return _kraus_1q(rho, n, q, [[[c0+0j,0j],[0j,c0+0j]], [[0j,c1+0j],[c1+0j,0j]], [[0j,-c1*1j],[c1*1j,0j]], [[c1+0j,0j],[0j,-c1+0j]]])
 
-def _depolarize_1q(rho: list[list[complex]], n: int, qubit: int, p: float) -> list[list[complex]]:
-    if p <= 0.0:
-        return rho
-    c0, c1 = math.sqrt(max(0.0, 1.0 - 0.75 * p)), math.sqrt(max(0.0, 0.25 * p))
-    k0 = [[c0 + 0j, 0j], [0j, c0 + 0j]]
-    kx = [[0j, c1 + 0j], [c1 + 0j, 0j]]
-    ky = [[0j, -c1 * 1j], [c1 * 1j, 0j]]
-    kz = [[c1 + 0j, 0j], [0j, -c1 + 0j]]
-    return _apply_kraus_1q(rho, n, qubit, [k0, kx, ky, kz])
 def simulate_density_matrix_fidelity(parsed: ParsedCircuit, profile: QPUCalibrationProfile, shielded_qasm: str) -> PhysicalFidelityReport:
-    import re
     n = parsed.num_qubits
     if n > 7:
         from .scheduler import schedule_and_shield
         _, windows, total_ns = schedule_and_shield(parsed, profile)
         raw_f = math.exp(-sum(profile.two_qubit_error for i in parsed.instructions if i.is_two_qubit))
-        gain = sum(w.net_filter_advantage for w in windows)
-        sh_f = min(0.9999, raw_f + gain)
-        return PhysicalFidelityReport(round(raw_f * 100, 2), round(sh_f * 100, 2), round((sh_f - raw_f) * 100, 2), total_ns)
+        sh_f = min(0.9999, raw_f + sum(w.net_filter_advantage for w in windows))
+        return PhysicalFidelityReport(round(raw_f*100, 2), round(sh_f*100, 2), round((sh_f-raw_f)*100, 2), total_ns)
 
-    dim = 1 << n
-    inv_sqrt2 = 1.0 / math.sqrt(2.0)
-    H_GATE = [[inv_sqrt2 + 0j, inv_sqrt2 + 0j], [inv_sqrt2 + 0j, -inv_sqrt2 + 0j]]
-    X_GATE = [[0j, 1.0 + 0j], [1.0 + 0j, 0j]]
-    Y_GATE = [[0j, -1j], [1j, 0j]]
+    dim, inv2 = 1 << n, 1.0 / math.sqrt(2.0)
+    G1 = {"h": [[inv2+0j, inv2+0j], [inv2+0j, -inv2+0j]], "x": [[0j, 1+0j], [1+0j, 0j]], "y": [[0j, -1j], [1j, 0j]], "z": [[1+0j, 0j], [0j, -1+0j]], "s": [[1+0j, 0j], [0j, 1j]], "t": [[1+0j, 0j], [0j, cmath.exp(0.25j*math.pi)]]}
+    ECR = [[0j, inv2+0j, 0j, inv2*1j], [inv2+0j, 0j, -inv2*1j, 0j], [0j, inv2*1j, 0j, inv2+0j], [-inv2*1j, 0j, inv2+0j, 0j]]
 
-    def run_pass(use_shielded: bool):
-        rho = [[0j] * dim for _ in range(dim)]; rho[0][0] = 1.0 + 0j
-        rho_ideal = [[0j] * dim for _ in range(dim)]; rho_ideal[0][0] = 1.0 + 0j
-        clocks = [0.0] * n
+    def step(st, inst, noisy: bool):
+        op = inst.op
+        if op in G1:
+            st = _apply_1q(st, n, inst.qubits[0], G1[op])
+            if noisy: st = _depol_1q(st, n, inst.qubits[0], profile.single_qubit_error)
+        elif op in ("rx", "ry", "rz"):
+            st = _apply_1q(st, n, inst.qubits[0], _rot_u(op, _extract_angle(inst.raw)))
+            if noisy: st = _depol_1q(st, n, inst.qubits[0], profile.single_qubit_error)
+        elif op in ("cx", "cz", "ecr") and len(inst.qubits) == 2:
+            q0, q1 = inst.qubits[0], inst.qubits[1]
+            st = _apply_cx(st, n, q0, q1) if op == "cx" else (_apply_cz(st, n, q0, q1) if op == "cz" else _apply_2q(st, n, q0, q1, ECR))
+            if noisy:
+                st = _depol_1q(_depol_1q(st, n, q0, profile.two_qubit_error*0.5), n, q1, profile.two_qubit_error*0.5)
+        return st
 
-        if not use_shielded:
+    def run(shielded: bool):
+        rho = [[0j]*dim for _ in range(dim)]; rho[0][0] = 1+0j
+        ideal = [[0j]*dim for _ in range(dim)]; ideal[0][0] = 1+0j
+        clk = [0.0]*n
+        if not shielded:
             for inst in parsed.instructions:
                 if inst.is_directive: continue
                 dur = profile.gate_time_2q_ns if inst.is_two_qubit else profile.gate_time_1q_ns
-                start_t = max(clocks[q] for q in inst.qubits)
-                for q in inst.qubits:
-                    rho = _decohere_idle_window(rho, n, q, start_t - clocks[q], profile, False)
-                if inst.op == "h":
-                    rho_ideal = _apply_1q_unitary(rho_ideal, n, inst.qubits[0], H_GATE)
-                    rho = _depolarize_1q(_apply_1q_unitary(rho, n, inst.qubits[0], H_GATE), n, inst.qubits[0], profile.single_qubit_error)
-                elif inst.op == "x":
-                    rho_ideal = _apply_1q_unitary(rho_ideal, n, inst.qubits[0], X_GATE)
-                    rho = _depolarize_1q(_apply_1q_unitary(rho, n, inst.qubits[0], X_GATE), n, inst.qubits[0], profile.single_qubit_error)
-                elif inst.op == "cx" and len(inst.qubits) == 2:
-                    rho_ideal = _apply_cx(rho_ideal, n, inst.qubits[0], inst.qubits[1])
-                    rho = _depolarize_1q(_depolarize_1q(_apply_cx(rho, n, inst.qubits[0], inst.qubits[1]), n, inst.qubits[0], profile.two_qubit_error * 0.5), n, inst.qubits[1], profile.two_qubit_error * 0.5)
-                for q in inst.qubits: clocks[q] = start_t + dur
-            end_all = max(clocks) if clocks else 0.0
-            for q in range(n): rho = _decohere_idle_window(rho, n, q, end_all - clocks[q], profile, False)
-            return rho_ideal, rho, end_all
+                t0 = max(clk[q] for q in inst.qubits)
+                for q in inst.qubits: rho = _decohere(rho, n, q, t0 - clk[q], profile, False)
+                ideal, rho = step(ideal, inst, False), step(rho, inst, True)
+                for q in inst.qubits: clk[q] = t0 + dur
+            end_t = max(clk) if clk else 0.0
+            for q in range(n): rho = _decohere(rho, n, q, end_t - clk[q], profile, False)
+            return ideal, rho, end_t
 
-        dd_win_ns = 0.0
-        for raw_l in shielded_qasm.splitlines():
-            s = raw_l.strip()
+        win_ns = 0.0
+        for line in shielded_qasm.splitlines():
+            s = line.strip()
             if s.startswith("// [QA(YD+SM)-XY4]"):
-                m = re.search(r"\((\d+)ns,", s)
-                dd_win_ns = float(m.group(1)) if m else 0.0
-                continue
+                m = re.search(r"\((\d+)ns,", s); win_ns = float(m.group(1)) if m else 0.0; continue
             if not s or s.startswith(("//", "OPENQASM", "include", "qubit", "bit", "barrier", "measure")): continue
-            d_match = re.match(r"^delay\[(\d+)ns\]\s+\w+\[(\d+)\];$", s)
-            if d_match:
-                dt, q_idx = float(d_match.group(1)), int(d_match.group(2))
-                frac = dt / max(1.0, dd_win_ns - 4.0 * profile.gate_time_1q_ns)
-                rho = _decohere_idle_window(rho, n, q_idx, dd_win_ns * frac, profile, True)
-                clocks[q_idx] += dt
-                continue
-            inst_list = parse_openqasm(f"qubit[{n}] {parsed.reg_name};\n{s}").instructions
-            if not inst_list: continue
-            inst = inst_list[0]
+            dm = re.match(r"^delay\[(\d+)ns\]\s+\w+\[(\d+)\];$", s)
+            if dm:
+                dt, qi = float(dm.group(1)), int(dm.group(2))
+                rho = _decohere(rho, n, qi, win_ns * (dt / max(1.0, win_ns - 4.0*profile.gate_time_1q_ns)), profile, True)
+                clk[qi] += dt; continue
+            il = parse_openqasm(f"qubit[{n}] {parsed.reg_name};\n{s}").instructions
+            if not il: continue
+            inst = il[0]
             dur = profile.gate_time_2q_ns if inst.is_two_qubit else profile.gate_time_1q_ns
-            start_t = max(clocks[q] for q in inst.qubits)
+            t0 = max(clk[q] for q in inst.qubits)
             for q in inst.qubits:
-                if start_t > clocks[q]: rho = _decohere_idle_window(rho, n, q, start_t - clocks[q], profile, False)
-            if inst.op == "h": rho = _depolarize_1q(_apply_1q_unitary(rho, n, inst.qubits[0], H_GATE), n, inst.qubits[0], profile.single_qubit_error)
-            elif inst.op == "x": rho = _depolarize_1q(_apply_1q_unitary(rho, n, inst.qubits[0], X_GATE), n, inst.qubits[0], profile.single_qubit_error)
-            elif inst.op == "y": rho = _depolarize_1q(_apply_1q_unitary(rho, n, inst.qubits[0], Y_GATE), n, inst.qubits[0], profile.single_qubit_error)
-            elif inst.op == "cx" and len(inst.qubits) == 2:
-                rho = _depolarize_1q(_depolarize_1q(_apply_cx(rho, n, inst.qubits[0], inst.qubits[1]), n, inst.qubits[0], profile.two_qubit_error * 0.5), n, inst.qubits[1], profile.two_qubit_error * 0.5)
-            for q in inst.qubits: clocks[q] = start_t + dur
-        end_all = max(clocks) if clocks else 0.0
-        for q in range(n): rho = _decohere_idle_window(rho, n, q, end_all - clocks[q], profile, False)
-        return None, rho, end_all
+                if t0 > clk[q]: rho = _decohere(rho, n, q, t0 - clk[q], profile, False)
+            rho = step(rho, inst, True)
+            for q in inst.qubits: clk[q] = t0 + dur
+        end_t = max(clk) if clk else 0.0
+        for q in range(n): rho = _decohere(rho, n, q, end_t - clk[q], profile, False)
+        return None, rho, end_t
 
-    rho_ideal, rho_raw, total_ns = run_pass(False)
-    _, rho_sh, _ = run_pass(True)
-    f_raw = sum(rho_ideal[i][j] * rho_raw[j][i] for i in range(dim) for j in range(dim)).real
-    f_sh = sum(rho_ideal[i][j] * rho_sh[j][i] for i in range(dim) for j in range(dim)).real
-    f_raw_pct, f_sh_pct = round(max(0.0, min(100.0, f_raw * 100.0)), 2), round(max(0.0, min(100.0, f_sh * 100.0)), 2)
-    return PhysicalFidelityReport(f_raw_pct, f_sh_pct, round(f_sh_pct - f_raw_pct, 2), round(total_ns, 1))
+    ideal, raw, tot_ns = run(False)
+    _, sh, _ = run(True)
+    fr = round(max(0.0, min(100.0, sum(ideal[i][j]*raw[j][i] for i in range(dim) for j in range(dim)).real*100)), 2)
+    fs = round(max(0.0, min(100.0, sum(ideal[i][j]*sh[j][i] for i in range(dim) for j in range(dim)).real*100)), 2)
+    return PhysicalFidelityReport(fr, fs, round(fs - fr, 2), round(tot_ns, 1))
