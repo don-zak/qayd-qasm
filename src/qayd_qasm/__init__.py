@@ -5,4 +5,4 @@ from .scheduler import schedule_and_shield
 from .physics_sim import simulate_density_matrix_fidelity
 from .rewriter import QAYDQASMCompiler, OptimizationReport
 from .benchmark import evaluate_benchmark
-__version__ = '0.4.0'
+__version__ = '0.5.0'
