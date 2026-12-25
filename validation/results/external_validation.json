@@ -1,0 +1,35 @@
+{
+  "ghz_3q": {
+    "status": "PASS",
+    "details": {
+      "f_qiskit_pct": 98.72,
+      "f_qayd_pct": 98.71,
+      "delta_pct": 0.01,
+      "threshold_pct": 2.0
+    }
+  },
+  "ghz_5q": {
+    "status": "PASS",
+    "details": {
+      "f_qiskit_pct": 97.38,
+      "f_qayd_pct": 97.11,
+      "delta_pct": 0.27,
+      "threshold_pct": 2.0
+    }
+  },
+  "ghz_7q": {
+    "status": "PASS",
+    "details": {
+      "f_qiskit_pct": 96.06,
+      "f_qayd_pct": 95.26,
+      "delta_pct": 0.8,
+      "threshold_pct": 2.0
+    }
+  },
+  "summary": {
+    "total": 3,
+    "pass": 3,
+    "fail": 0,
+    "error": 0
+  }
+}

@@ -1,0 +1,39 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.14.3, pytest-9.0.3, pluggy-1.6.0 -- C:\Users\zaksam\AppData\Local\Python\pythoncore-3.14-64\python.exe
+cachedir: .pytest_cache
+hypothesis profile 'default'
+rootdir: C:\Users\zaksam\Desktop\qayd-qasm-public
+configfile: pyproject.toml
+plugins: anyio-4.13.0, hypothesis-6.152.4, locust-2.44.0, asyncio-1.3.0, cov-7.1.0, xdist-3.8.0, zarr-3.4.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 19 items
+
+tests/test_core.py::test_filter_function_and_density_matrix_gain PASSED  [  5%]
+tests/test_core.py::test_short_window_break_even_restraint PASSED        [ 10%]
+tests/test_parser.py::test_parse_ghz PASSED                              [ 15%]
+tests/test_parser.py::test_parse_empty PASSED                            [ 21%]
+tests/test_parser.py::test_parse_qreg PASSED                             [ 26%]
+tests/test_parser.py::test_parse_measure PASSED                          [ 31%]
+tests/test_parser.py::test_parse_invalid_qasm FAILED                     [ 36%]
+tests/test_parser.py::test_parse_no_qubit_declaration PASSED             [ 42%]
+tests/test_scheduler.py::test_idle_window_detection PASSED               [ 47%]
+tests/test_scheduler.py::test_synthesize_xy4_sequence PASSED             [ 52%]
+tests/test_scheduler.py::test_dd_beneficial_threshold PASSED             [ 57%]
+tests/test_scheduler.py::test_filter_function_xy4_vs_free PASSED         [ 63%]
+tests/test_scheduler.py::test_schedule_returns_shielded_qasm PASSED      [ 68%]
+tests/test_scientific_validation.py::test_filter_function_xy4_suppresses_phase_variance PASSED [ 73%]
+tests/test_scientific_validation.py::test_xy4_improves_or_preserves_fidelity PASSED [ 78%]
+tests/test_scientific_validation.py::test_parametric_and_entangling_gates_supported PASSED [ 84%]
+tests/test_scientific_validation.py::test_community_qubit_limit_enforced PASSED [ 89%]
+tests/test_scientific_validation.py::test_n_greater_than_7_approximation_path PASSED [ 94%]
+tests/test_scientific_validation.py::test_cli_machine_id_runs PASSED     [100%]
+
+================================== FAILURES ===================================
+___________________________ test_parse_invalid_qasm ___________________________
+tests\test_parser.py:48: in test_parse_invalid_qasm
+    with pytest.raises(Exception):
+         ^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE <class 'Exception'>
+=========================== short test summary info ===========================
+FAILED tests/test_parser.py::test_parse_invalid_qasm - Failed: DID NOT RAISE ...
+======================== 1 failed, 18 passed in 1.87s =========================

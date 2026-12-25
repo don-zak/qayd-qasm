@@ -1,18 +1,94 @@
-# Physical & Mathematical Specification (`qayd-qasm` v0.5.1)
+# Physics Specification — qayd-qasm
 
-## 1. Analytical Filter-Function Phase Variance
-Under $1/f^\alpha$ dephasing noise power spectral density $S_\phi(\omega) = A / \omega^\alpha$, accumulated phase variance over an idle window $\tau$ is integrated as:
-$$\sigma_\phi^2(\tau) = \int_{\omega_{\min}}^{\omega_{\max}} S_\phi(\omega) \, F(\omega, \tau) \, \frac{d\omega}{2\pi}$$
-* **Free Evolution:** $F_{\text{FREE}}(\omega, \tau) = \frac{\sin^2(\omega\tau / 2)}{(\omega / 2)^2}$
-* **Symmetric XY4 Sequence:** $F_{\text{XY4}}(\omega, \tau) = 16 \sin^4(\omega\tau / 8)\cos^2(\omega\tau / 4)$
-* **Break-Even Admission:** Pulses are synthesized only if net phase-variance reduction exceeds $4\epsilon_{1q}$ single-qubit gate error overhead.
+**Version:** v0.5.1  
+**Date:** 2026-12-25
 
-## 2. Exact Density-Matrix Kraus-Channel Evaluator ($N \le 7$)
-For circuits up to $N = 7$ qubits, the state $\rho \in \mathbb{C}^{2^N \times 2^N}$ evolves under:
-* **Amplitude Damping ($T_1$):** $\gamma_1 = 1 - \exp(-\Delta t / T_1)$
-* **Filter-Derived Pure Dephasing:** $\gamma_\phi = 1 - \exp(-\sigma_\phi^2(\Delta t))$
-* **Gate Depolarization:** Single-qubit ($\epsilon_{1q}$) and two-qubit ($\epsilon_{2q}$) Pauli channels across `h, x, y, z, s, t, rx, ry, rz, cx, cz, ecr`.
-* **Scalability Note ($N > 7$):** Circuits with $8 \le N \le 12$ use an analytical exponential fidelity bound combined with exact per-window filter-function advantages rather than full $2^N \times 2^N$ density-matrix propagation.
+## 1. Density Matrix Simulation
 
-## 3. Structural Admission Metric ($\Psi$)
-Logarithmic fidelity loss $\Lambda = -\ln(F_{\text{shielded}})$ is mapped to a bounded heuristic admission metric $\Psi = \frac{1}{1 + \Lambda} \in (0, 1]$ used strictly as an engineering pre-execution gate (`APPROVED_FOR_QPU` vs. `BLOCKED_STRUCTURAL_COLLAPSE_RISK`).
+The simulator evolves \(\rho \in \mathbb{C}^{2^n \times 2^n}\) under:
+
+- **Unitary gates:** \(U \rho U^\dagger\)
+- **Kraus channels:** \(\sum_i K_i \rho K_i^\dagger\)
+
+Initial state: \(\rho_0 = |0\cdots0\rangle\langle0\cdots0|\).
+
+## 2. Noise Channels
+
+### 2.1 Amplitude Damping (T1)
+
+\[
+K_0 = \begin{pmatrix} 1 & 0 \\ 0 & \sqrt{1-\gamma_1} \end{pmatrix}, \quad
+K_1 = \begin{pmatrix} 0 & \sqrt{\gamma_1} \\ 0 & 0 \end{pmatrix}
+\]
+
+where \(\gamma_1 = 1 - e^{-\Delta t / T_1}\).
+
+### 2.2 Phase Damping (T2)
+
+\[
+K_0 = \begin{pmatrix} 1 & 0 \\ 0 & \sqrt{1-\gamma_\phi} \end{pmatrix}, \quad
+K_1 = \begin{pmatrix} 0 & 0 \\ 0 & \sqrt{\gamma_\phi} \end{pmatrix}
+\]
+
+where \(\gamma_\phi = 1 - e^{-\sigma_\phi^2(\Delta t)}\).
+
+### 2.3 Depolarizing
+
+\[
+K_0 = \sqrt{1 - \frac{3p}{4}} I, \quad
+K_x = \sqrt{\frac{p}{4}} X, \quad
+K_y = \sqrt{\frac{p}{4}} Y, \quad
+K_z = \sqrt{\frac{p}{4}} Z
+\]
+
+## 3. Filter Function (XY4)
+
+\[
+\sigma_\phi^2(t) = \int_0^\infty S_\phi(\omega) |F(\omega, t)|^2 \frac{d\omega}{2\pi}
+\]
+
+where:
+- \(S_\phi(\omega) = A / \omega\) (1/f noise PSD)
+- \(F_{\text{XY4}}(\omega, t) = 16 \sin^4(\omega t/8) \cos^2(\omega t/4)\)
+- \(F_{\text{FREE}}(\omega, t) = 4 \sin^2(\omega t/2)\)
+
+## 4. Admission Criteria
+
+\[
+\Lambda = -\ln(F_{\text{shielded}}), \quad
+\Psi = \frac{1}{1 + \Lambda}
+\]
+
+Admission: `APPROVED_FOR_QPU` if \(\Psi \geq 0.55\), else `BLOCKED_STRUCTURAL_COLLAPSE_RISK`.
+
+**Note:** \(\Lambda\) and \(\Psi\) are geometric admission indicators inspired by the Processual AI Continuity Index framework (*Zakaria Essamit, 2026*, DOI: `10.21203/rs.3.rs-8845292/v1`), not physical observables.
+
+## 5. DD Viability Test
+
+`is_dd_physically_beneficial(gap, profile)` computes:
+
+\[
+\text{adv} = \exp\left(-\frac{\sigma^2_{\text{DD}}}{2}\right) - \exp\left(-\frac{\sigma^2_{\text{FREE}}}{2}\right) - \left(1 - (1 - \epsilon_{1q})^4\right)
+\]
+
+DD is applied if \(\text{adv} > 0\) and \(\text{gap} \geq 4 \cdot t_{1q} + 40\) ns.
+
+## 6. Simulation Limits
+
+- **Exact simulation:** \(n \leq 7\) (density matrix).
+- **\(n > 7\):** MPS via Qiskit Aer (if installed); otherwise exponential approximation.
+- **MPS constraints:** accuracy depends on bond dimension \(\chi\); Qiskit Aer MPS supports tens to hundreds of qubits for low-entanglement circuits.
+- **No physical QPU validation.**
+
+## 7. Validation Summary
+
+| Domain | Result |
+|---|---|
+| Internal | 4/4 PASS |
+| External (Qiskit Aer) | 3/3 PASS, Δ < 1% |
+| Statistical | 3/3 PASS, p = 9.44e-48 |
+| Unit tests | 19 passed |
+
+---
+
+*For full validation report, see `validation/reports/validation_report.md`.*

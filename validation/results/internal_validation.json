@@ -1,0 +1,46 @@
+{
+  "xy4_identity": {
+    "status": "PASS",
+    "details": {
+      "fidelity_without_xy4": 99.99,
+      "fidelity_with_xy4": 99.94,
+      "diff_pct": 0.05,
+      "threshold_pct": 1.0
+    }
+  },
+  "filter_function": {
+    "status": "PASS",
+    "details": {
+      "compute_phase_variance": 4.93816e-05,
+      "scipy_quad": 4.93769e-05,
+      "relative_error": 9.6e-05,
+      "threshold": 0.05
+    }
+  },
+  "kraus_completeness": {
+    "status": "PASS",
+    "details": {
+      "amp": 1.1102230246251565e-16,
+      "phase": 0.0,
+      "depol": 1.5700924586837752e-16,
+      "max": 1.5700924586837752e-16,
+      "threshold": 1e-10
+    }
+  },
+  "density_matrix_positivity": {
+    "status": "PASS",
+    "details": {
+      "trace": 1.0,
+      "min_eigenvalue": 0.0009717096,
+      "trace_ok": true,
+      "positivity_ok": true
+    }
+  },
+  "summary": {
+    "total": 4,
+    "pass": 4,
+    "fail": 0,
+    "error": 0,
+    "partial": 0
+  }
+}
