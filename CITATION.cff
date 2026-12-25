@@ -1,0 +1,17 @@
+﻿cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "QA(YD+SM): OpenQASM 3.0 Idle-Window Scheduler, Filter-Function Dynamical Decoupling Pass, and Density-Matrix Evaluator"
+version: 0.5.1
+date-released: 2026-12-25
+authors:
+  - alias: "Zaksam"
+    name: "Zaksam (ZAXAM-TECH)"
+repository-code: "https://github.com"
+url: "https://zaxam.net"
+license: Apache-2.0
+keywords:
+  - quantum-computing
+  - openqasm3
+  - dynamical-decoupling
+  - filter-function
+  - error-suppression
