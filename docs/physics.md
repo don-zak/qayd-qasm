@@ -1,4 +1,4 @@
-# Physics Specification — qayd-qasm
+# Physics Specification â€” qayd-qasm
 
 **Version:** v0.5.1  
 **Date:** 2026-12-25
@@ -85,10 +85,54 @@ DD is applied if \(\text{adv} > 0\) and \(\text{gap} \geq 4 \cdot t_{1q} + 40\) 
 | Domain | Result |
 |---|---|
 | Internal | 4/4 PASS |
-| External (Qiskit Aer) | 3/3 PASS, Δ < 1% |
+| External (Qiskit Aer) | 3/3 PASS, Î” < 1% |
 | Statistical | 3/3 PASS, p = 9.44e-48 |
 | Unit tests | 19 passed |
 
 ---
 
 *For full validation report, see `validation/reports/validation_report.md`.*
+
+## 8. DD Schemes
+
+| Scheme | Filter Function \(F(\omega, t)\) | Pulses |
+|---|---|---|
+| **XY4** | \(16 \sin^4(\omega t/8) \cos^2(\omega t/4)\) | 4 |
+| **XY8** | \(\sin^4(\omega t/16) \cos^4(\omega t/16)\) | 8 |
+| **CPMG** | \(16 \sin^4(\omega t/8)\) | 4 |
+
+**Note:** XY8 provides the lowest phase variance (strongest decoupling). CPMG is simpler but less effective than XY4.
+
+## 9. Calibration Sources
+
+| Source | Description |
+|---|---|
+| **builtin** | Preset profiles (IBM Brisbane, Rigetti Ankaa, Ideal) |
+| **snapshot** | JSON file with custom calibration |
+
+**Example snapshot:**
+~~~json
+{
+  "backend_name": "ibm_brisbane_snapshot",
+  "t1_us": 200.0,
+  "t2_us": 130.0,
+  "single_qubit_error": 0.0003,
+  "two_qubit_error": 0.008,
+  "gate_time_1q_ns": 35.0,
+  "gate_time_2q_ns": 300.0
+}
+~~~
+
+## 10. Admission Certificate
+
+`--certificate` produces `admission.json` with:
+- SHA3-256 hashes of original and shielded circuits
+- Calibration data used
+- Fidelity results
+- Admission status
+- Self-hash for integrity
+
+**Example:**
+~~~bash
+qayd-qasm review circuit.qasm --certificate admission.json
+~~~

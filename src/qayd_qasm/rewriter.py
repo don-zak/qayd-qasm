@@ -1,4 +1,4 @@
-﻿import math
+import math
 from dataclasses import dataclass
 from .calibration import QPUCalibrationProfile
 from .parser import parse_openqasm
@@ -6,7 +6,7 @@ from .scheduler import schedule_and_shield
 from .physics_sim import simulate_density_matrix_fidelity
 
 COMMUNITY_MAX_QUBITS = 12
-COMMUNITY_SUPPORTED_DD_SCHEMES = ("XY4",)
+COMMUNITY_SUPPORTED_DD_SCHEMES = ("XY4", "XY8", "CPMG")
 
 try:
     import qayd_qasm_pro as _pro_engine
@@ -32,6 +32,7 @@ class OptimizationReport:
     net_fidelity_gain_pct: float
     admission_status: str
     shielded_qasm: str
+    calibration_source: str = "builtin"
 
 
 class QAYDQASMCompiler:
@@ -40,10 +41,12 @@ class QAYDQASMCompiler:
         profile: QPUCalibrationProfile,
         dd_scheme: str = "XY4",
         min_safety_psi: float = 0.55,
+        calibration_source: str = "builtin",
     ):
         self.profile = profile
         self.dd_scheme = dd_scheme.upper()
         self.min_safety_psi = min_safety_psi
+        self.calibration_source = calibration_source
 
     def compile(self, qasm_code: str) -> OptimizationReport:
         if HAS_PRO_ENGINE:
@@ -97,3 +100,5 @@ class QAYDQASMCompiler:
             admission,
             shielded_qasm,
         )
+
+

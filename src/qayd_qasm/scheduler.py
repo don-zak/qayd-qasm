@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+﻿from dataclasses import dataclass
 from .calibration import QPUCalibrationProfile
 from .parser import ParsedCircuit
 from .filter_function import is_dd_physically_beneficial
@@ -12,7 +12,7 @@ class IdleWindow:
     net_filter_advantage: float
 
 def synthesize_xy4_sequence(reg_name: str, qubit: int, idle_duration_ns: float, gate_1q_ns: float, advantage: float) -> list[str]:
-    """يولّد تسلسل XY4 متناظر (tau/2 - X - tau - Y - tau - X - tau - Y - tau/2) مع تعليمات delay صريحة"""
+    """ÙŠÙˆÙ„Ù‘Ø¯ ØªØ³Ù„Ø³Ù„ XY4 Ù…ØªÙ†Ø§Ø¸Ø± (tau/2 - X - tau - Y - tau - X - tau - Y - tau/2) Ù…Ø¹ ØªØ¹Ù„ÙŠÙ…Ø§Øª delay ØµØ±ÙŠØ­Ø©"""
     free_delay = idle_duration_ns - (4.0 * gate_1q_ns)
     if free_delay < 20.0:
         return []
@@ -32,8 +32,8 @@ def synthesize_xy4_sequence(reg_name: str, qubit: int, idle_duration_ns: float, 
         f"delay[{d_edge}ns] {q_ref};",
     ]
 
-def schedule_and_shield(parsed: ParsedCircuit, profile: QPUCalibrationProfile) -> tuple[list[str], list[IdleWindow], float]:
-    """يجدول الدائرة زمنياً (ASAP) ويحقن XY4 فقط في نوافذ الخمول التي تجتاز اختبار دالة المرشح"""
+def schedule_and_shield(parsed: ParsedCircuit, profile: QPUCalibrationProfile, dd_scheme: str = "XY4") -> tuple[list[str], list[IdleWindow], float]:
+    """ÙŠØ¬Ø¯ÙˆÙ„ Ø§Ù„Ø¯Ø§Ø¦Ø±Ø© Ø²Ù…Ù†ÙŠØ§Ù‹ (ASAP) ÙˆÙŠØ­Ù‚Ù† XY4 ÙÙ‚Ø· ÙÙŠ Ù†ÙˆØ§ÙØ° Ø§Ù„Ø®Ù…ÙˆÙ„ Ø§Ù„ØªÙŠ ØªØ¬ØªØ§Ø² Ø§Ø®ØªØ¨Ø§Ø± Ø¯Ø§Ù„Ø© Ø§Ù„Ù…Ø±Ø´Ø­"""
     qubit_clocks = [0.0] * parsed.num_qubits
     emitted_lines = list(parsed.header_lines)
     idle_windows: list[IdleWindow] = []
@@ -76,3 +76,55 @@ def schedule_and_shield(parsed: ParsedCircuit, profile: QPUCalibrationProfile) -
 
     total_circuit_time_ns = max(qubit_clocks) if qubit_clocks else 0.0
     return emitted_lines, idle_windows, total_circuit_time_ns
+
+def synthesize_xy8_sequence(reg_name: str, qubit: int, idle_duration_ns: float, gate_1q_ns: float, advantage: float) -> list[str]:
+    """Generate XY8 sequence (8 pulses: X-Y-X-Y-Y-X-Y-X) with explicit delays."""
+    free_delay = idle_duration_ns - (8.0 * gate_1q_ns)
+    if free_delay < 20.0:
+        return []
+    q_ref = f"{reg_name}[{qubit}]"
+    d_edge = max(1, round(free_delay * 0.0625))
+    d_mid = max(1, round(free_delay * 0.125))
+    return [
+        f"// [QA(YD+SM)-XY8] Verified Idle Window on {q_ref} ({round(idle_duration_ns)}ns, net_gain={advantage})",
+        f"delay[{d_edge}ns] {q_ref};",
+        f"x {q_ref};",
+        f"delay[{d_mid}ns] {q_ref};",
+        f"y {q_ref};",
+        f"delay[{d_mid}ns] {q_ref};",
+        f"x {q_ref};",
+        f"delay[{d_mid}ns] {q_ref};",
+        f"y {q_ref};",
+        f"delay[{d_mid}ns] {q_ref};",
+        f"y {q_ref};",
+        f"delay[{d_mid}ns] {q_ref};",
+        f"x {q_ref};",
+        f"delay[{d_mid}ns] {q_ref};",
+        f"y {q_ref};",
+        f"delay[{d_mid}ns] {q_ref};",
+        f"x {q_ref};",
+        f"delay[{d_edge}ns] {q_ref};",
+    ]
+
+
+def synthesize_cpmg_sequence(reg_name: str, qubit: int, idle_duration_ns: float, gate_1q_ns: float, advantage: float) -> list[str]:
+    """Generate CPMG sequence (4 pulses: X-X-X-X) with explicit delays."""
+    free_delay = idle_duration_ns - (4.0 * gate_1q_ns)
+    if free_delay < 20.0:
+        return []
+    q_ref = f"{reg_name}[{qubit}]"
+    d_edge = max(1, round(free_delay * 0.125))
+    d_mid = max(1, round(free_delay * 0.25))
+    return [
+        f"// [QA(YD+SM)-CPMG] Verified Idle Window on {q_ref} ({round(idle_duration_ns)}ns, net_gain={advantage})",
+        f"delay[{d_edge}ns] {q_ref};",
+        f"x {q_ref};",
+        f"delay[{d_mid}ns] {q_ref};",
+        f"x {q_ref};",
+        f"delay[{d_mid}ns] {q_ref};",
+        f"x {q_ref};",
+        f"delay[{d_mid}ns] {q_ref};",
+        f"x {q_ref};",
+        f"delay[{d_edge}ns] {q_ref};",
+    ]
+

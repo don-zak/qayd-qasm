@@ -1,0 +1,34 @@
+{
+  "tool": "qayd-qasm",
+  "version": "0.5.1",
+  "timestamp_utc": "2026-12-25T23:16:06.387157+00:00",
+  "calibration": {
+    "backend_name": "ibm_brisbane_sim",
+    "t1_us": 210.0,
+    "t2_us": 140.0,
+    "single_qubit_error": 0.00025,
+    "two_qubit_error": 0.0078
+  },
+  "calibration_source": "builtin",
+  "circuit": {
+    "original_hash": "d054896eba4448f9ee70f9c6be6b83af1e34bb63951f056503925532e507c4f6",
+    "shielded_hash": "3b18eb6e63bfa7ea30cabfc973ac47a8adacebe0fcd84f470cc93f6091b855bc",
+    "num_qubits": 8,
+    "entangling_gates": 7,
+    "shielded_idle_windows": 5,
+    "injected_dd_pulses": 20,
+    "dd_scheme": "XY4"
+  },
+  "results": {
+    "raw_fidelity_pct": 94.69,
+    "shielded_fidelity_pct": 94.72,
+    "net_fidelity_gain_pct": 0.03,
+    "collapse_index_lambda": 0.0542,
+    "structural_safety_psi": 0.9486
+  },
+  "admission": {
+    "status": "APPROVED_FOR_QPU",
+    "min_safety_psi": 0.55
+  },
+  "certificate_hash": "582b6cfcb624e656830dce7fe42c6e8c61a4b156f07c4ad2a1dfd5e2984c9bce"
+}

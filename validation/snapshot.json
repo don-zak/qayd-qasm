@@ -1,0 +1,9 @@
+﻿{
+  "backend_name": "ibm_brisbane_snapshot",
+  "t1_us": 200.0,
+  "t2_us": 130.0,
+  "single_qubit_error": 0.0003,
+  "two_qubit_error": 0.008,
+  "gate_time_1q_ns": 35.0,
+  "gate_time_2q_ns": 300.0
+}

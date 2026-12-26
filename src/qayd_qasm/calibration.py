@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+﻿from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class QPUCalibrationProfile:
@@ -16,3 +16,32 @@ PRESET_PROFILES = {
     "rigetti_ankaa_sim": QPUCalibrationProfile("rigetti_ankaa_sim", 45.0, 32.0, 8.0e-4, 1.5e-2, 40.0, 280.0, 0.35),
     "ideal_fault_tolerant": QPUCalibrationProfile("ideal_fault_tolerant", 5000.0, 4000.0, 1e-6, 1e-5, 20.0, 100.0, 0.0001),
 }
+
+import json
+from pathlib import Path
+
+def load_snapshot(path: str) -> QPUCalibrationProfile:
+    """Load a calibration profile from a JSON snapshot.
+
+    Expected JSON format:
+    {
+        "backend_name": "ibm_brisbane",
+        "t1_us": 210.0,
+        "t2_us": 140.0,
+        "single_qubit_error": 0.00025,
+        "two_qubit_error": 0.0078,
+        "gate_time_1q_ns": 35.0,
+        "gate_time_2q_ns": 300.0
+    }
+    """
+    data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    return QPUCalibrationProfile(
+        backend_name=data.get("backend_name", "snapshot"),
+        t1_us=float(data["t1_us"]),
+        t2_us=float(data["t2_us"]),
+        single_qubit_error=float(data["single_qubit_error"]),
+        two_qubit_error=float(data["two_qubit_error"]),
+        gate_time_1q_ns=float(data.get("gate_time_1q_ns", 35.0)),
+        gate_time_2q_ns=float(data.get("gate_time_2q_ns", 300.0)),
+    )
+

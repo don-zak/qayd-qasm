@@ -25,8 +25,12 @@ def compute_phase_variance(duration_ns: float, profile: QPUCalibrationProfile, s
         s_w = profile.noise_psd_amp_hz / w
         if seq_upper == "XY4":
             f_sq = 16.0 * (math.sin(w * tau / 8.0) ** 4) * (math.cos(w * tau / 4.0) ** 2)
+        elif seq_upper == "XY8":
+            f_sq = 64.0 * (math.sin(w * tau / 16.0) ** 4) * (math.cos(w * tau / 8.0) ** 2) * (math.cos(w * tau / 4.0) ** 2)
+        elif seq_upper == "CPMG":
+            f_sq = 16.0 * (math.sin(w * tau / 8.0) ** 4)
         elif seq_upper == "UDD":
-            # دالة المرشح لتسلسل Uhrig غير المتساوي (N=4 pulses)
+            # Ø¯Ø§Ù„Ø© Ø§Ù„Ù…Ø±Ø´Ø­ Ù„ØªØ³Ù„Ø³Ù„ Uhrig ØºÙŠØ± Ø§Ù„Ù…ØªØ³Ø§ÙˆÙŠ (N=4 pulses)
             t_k = [math.sin(math.pi * k / 10.0) ** 2 for k in range(1, 5)]
             re_f = 1.0 + ((-1) ** 4) * math.cos(w * tau) + sum(2.0 * ((-1) ** k) * math.cos(w * tau * t_k[k - 1]) for k in range(1, 5))
             im_f = ((-1) ** 4) * math.sin(w * tau) + sum(2.0 * ((-1) ** k) * math.sin(w * tau * t_k[k - 1]) for k in range(1, 5))

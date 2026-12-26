@@ -1,4 +1,4 @@
-# QA(YD+SM) (`qayd-qasm`)
+﻿# QA(YD+SM) (`qayd-qasm`)
 
 [![DOI](https://zenodo.org)](https://doi.org)
 [![PyPI version](https://shields.io)](https://pypi.org)
@@ -12,4 +12,61 @@ Standalone zero-dependency Python package supporting `h`, `x`, `y`, `z`, `s`, `t
 * **Documentation & Physics Spec:** [`docs/physics.md`](docs/physics.md)
 * **Official Portfolio:** [zaxam.net/qayd-qasm.html](https://zaxam.net)
 * **Citation (Zenodo DOI):** `10.5281/zenodo.25642067`
-* **Technical Validation Paper:** [paper/QA_YD_SM_Technical_Paper.md](paper/QA_YD_SM_Technical_Paper.md) (Qiskit Aer Δ < 1%, 19 passing tests)
+* **Technical Validation Paper:** [paper/QA_YD_SM_Technical_Paper.md](paper/QA_YD_SM_Technical_Paper.md) (Qiskit Aer Î” < 1%, 19 passing tests)
+
+## Pre-Flight Integration
+
+Use `qayd-qasm` before submitting to IBM Quantum, Amazon Braket, or Azure Quantum.
+
+### Why?
+
+Provider built-in validation checks circuit syntax, topology, and gate set. It does **not** assess DD viability. `qayd-qasm` fills this gap by answering: *"Are the idle windows in this circuit worth DD intervention?"*
+
+### Workflow
+
+~~~bash
+# 1. Review the circuit (with built-in calibration)
+qayd-qasm review circuit.qasm --backend ibm_brisbane_sim
+
+# 2. Generate SHA3-256 admission certificate (for audit/compliance)
+qayd-qasm review circuit.qasm --backend ibm_brisbane_sim --certificate admission.json
+
+# 3. If APPROVED_FOR_QPU, submit to your provider
+python submit_to_ibm.py
+~~~
+
+### Certificate
+
+The `--certificate` flag produces a SHA3-256 admission certificate (`admission.json`) containing:
+- Original and shielded circuit hashes
+- Calibration profile used
+- Fidelity results
+- Admission status
+- Self-hash for integrity
+
+This certificate is **not** a provider endorsement. It is an **auditable record** that the circuit was reviewed by `qayd-qasm` before submission.
+
+### Integration patterns
+
+- **Qiskit**: run `qayd-qasm` before `backend.run(circuit)`
+- **Amazon Braket**: run `qayd-qasm` before `device.run(task)`
+- **Azure Quantum**: run `qayd-qasm` before `workspace.submit()`
+
+For a full example, see `examples/preflight_example.py`.
+
+## DD Schemes
+
+Supported DD schemes in Community Edition:
+
+| Scheme | Pulses | Description |
+|---|---|---|
+| **XY4** | 4 | \(X - Y - X - Y\) with equal delays |
+| **XY8** | 8 | \(X - Y - X - Y - Y - X - Y - X\) (stronger than XY4) |
+| **CPMG** | 4 | \(X - X - X - X\) (simpler, X-only) |
+
+Use `--dd-scheme XY8` or `--dd-scheme CPMG` to select.
+
+**Example:**
+~~~bash
+qayd-qasm review circuit.qasm --backend ibm_brisbane_sim --dd-scheme XY8
+~~~
