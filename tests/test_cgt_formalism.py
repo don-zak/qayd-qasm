@@ -1,4 +1,4 @@
-﻿from qayd_qasm import QAYDQASMCompiler, PRESET_PROFILES, QPUCalibrationProfile
+from qayd_qasm import QAYDQASMCompiler, PRESET_PROFILES, QPUCalibrationProfile
 
 def _eval_cgt(qasm: str, profile: QPUCalibrationProfile):
     rep = QAYDQASMCompiler(profile).compile(qasm)
@@ -39,6 +39,7 @@ def test_deep_inspection_real_implementation():
     res_good = deep_inspection(parse_openqasm(q_ghz3), good, r_good.shielded_qasm)
     assert res_good["size"] == 3 and res_good["transition"] is False
 
-    r_bad = QAYDQASMCompiler(bad).compile(q_ghz3)
-    res_bad = deep_inspection(parse_openqasm(q_ghz3), bad, r_bad.shielded_qasm)
+    q_ghz7 = 'OPENQASM 3.0;\ninclude "stdgates.inc";\nqubit[7] q;\nh q[0];\ncx q[0], q[1];\ncx q[1], q[2];\ncx q[2], q[3];\ncx q[3], q[4];\ncx q[4], q[5];\ncx q[5], q[6];\n'
+    r_bad = QAYDQASMCompiler(bad).compile(q_ghz7)
+    res_bad = deep_inspection(parse_openqasm(q_ghz7), bad, r_bad.shielded_qasm)
     assert res_bad["transition"] is True and res_bad["distance"] > 0.3
