@@ -1,9 +1,9 @@
-import math
-from dataclasses import dataclass
+﻿import math
+from dataclasses import dataclass, field
 from .calibration import QPUCalibrationProfile
 from .parser import parse_openqasm
 from .scheduler import schedule_and_shield
-from .physics_sim import simulate_density_matrix_fidelity
+from .physics_sim import simulate_density_matrix_fidelity, noise_fingerprint
 
 COMMUNITY_MAX_QUBITS = 12
 COMMUNITY_SUPPORTED_DD_SCHEMES = ("XY4", "XY8", "CPMG")
@@ -32,6 +32,7 @@ class OptimizationReport:
     net_fidelity_gain_pct: float
     admission_status: str
     shielded_qasm: str
+    noise_fingerprint: dict = field(default_factory=dict)
     calibration_source: str = "builtin"
 
 
@@ -99,6 +100,10 @@ class QAYDQASMCompiler:
             phys.net_fidelity_gain_pct,
             admission,
             shielded_qasm,
+            noise_fingerprint(self.profile),
         )
+
+
+
 
 

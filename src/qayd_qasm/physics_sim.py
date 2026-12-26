@@ -705,3 +705,121 @@ def deep_inspection(parsed, profile, shielded_qasm, threshold_K=0.55):
         "transition": transition,
         "threshold_K": threshold_K,
     }
+
+
+def deep_inspection_v2(parsed, profile, shielded_qasm, threshold_K=0.55):
+    """Deep inspection v2: 7 dimensions (merged phi1/phi8).
+
+    Dimensions:
+        phi1 = H (harmony) - weight 0.30
+        phi2 = K (compatibility) - weight 0.20
+        phi3 = 1 - D (entanglement) - weight 0.10
+        phi4 = 1 - C_x/C_max (communication) - weight 0.05
+        phi5 = G (handling) - weight 0.05
+        phi6 = rho (synergy) - weight 0.15
+        phi7 = L/L_max (driving) - weight 0.15
+
+    Returns dict with S_dyn, phase, and components.
+    """
+    import numpy as np
+
+    n = parsed.num_qubits
+    if n > 7:
+        raise ValueError(f"deep_inspection_v2 supports n <= 7 (got {n})")
+
+    rho_ideal = get_density_matrix_v2(parsed, profile, shielded_qasm, use_shielded=False, use_ideal=True)
+    rho_dd, _ = get_density_matrix(parsed, profile, shielded_qasm, use_shielded=True)
+
+    rho_ideal_np = np.array(rho_ideal)
+    rho_dd_np = np.array(rho_dd)
+
+    d = float(np.linalg.norm(rho_dd_np - rho_ideal_np, 'fro'))
+    S = n
+    K = float(np.real(np.trace(rho_dd_np @ rho_dd_np) / np.trace(rho_ideal_np @ rho_ideal_np)))
+    transition = K < threshold_K
+
+    r = simulate_density_matrix_fidelity(parsed, profile, shielded_qasm)
+    H = r.shielded_state_fidelity_pct / 100.0
+    D = 1.0 - H
+    C_x = len(parsed.instructions) / max(1, n)
+    C_max = 10.0
+    from .scheduler import schedule_and_shield
+    _, windows, total_ns = schedule_and_shield(parsed, profile)
+    G = len(windows) / max(1, len(parsed.instructions))
+    L = 1.0 * (total_ns / 1000.0) * 1.0 * 1.0 * 1.0
+    L_max = 5.0
+    R = 1.0
+    rho = R * H * K * (1 - D)
+
+    phi1 = H
+    phi2 = K
+    phi3 = 1.0 - D
+    phi4 = 1.0 - C_x / C_max
+    phi5 = G
+    phi6 = rho
+    phi7 = L / L_max
+
+    w = [0.1727, 0.1743, 0.1727, 0.0839, 0.1121, 0.1729, 0.1115]
+    S_dyn = sum(w[i] * [phi1, phi2, phi3, phi4, phi5, phi6, phi7][i] for i in range(7))
+
+    if S_dyn > 0.8:
+        phase = "FLOURISHING"
+    elif S_dyn > 0.6:
+        phase = "STABILITY"
+    elif S_dyn > 0.4:
+        phase = "HYBRIDITY"
+    elif S_dyn > 0.2:
+        phase = "DISTORTION"
+    elif S_dyn > 0.0:
+        phase = "EXTINCTION"
+    else:
+        phase = "COLLAPSE"
+
+    return {
+        "distance": round(d, 4),
+        "size": S,
+        "K": round(K, 4),
+        "transition": transition,
+        "S_dyn": round(S_dyn, 4),
+        "phase": phase,
+        "threshold_K": threshold_K,
+        "components": {
+            "phi1_H": round(phi1, 4),
+            "phi2_K": round(phi2, 4),
+            "phi3_1mD": round(phi3, 4),
+            "phi4_1mCx": round(phi4, 4),
+            "phi5_G": round(phi5, 4),
+            "phi6_rho": round(phi6, 4),
+            "phi7_L": round(phi7, 4),
+        },
+    }
+
+
+
+
+def noise_fingerprint(profile, dt_ns=500.0):
+    """Compute the noise fingerprint for a QPU profile.
+
+    Returns a vector of measurable noise components:
+        - T1 (us)
+        - T2 (us)
+        - sigma_phi^2 (phase variance at dt_ns)
+        - noise_type (from analyze_noise_spectrum)
+        - T1/T2 ratio
+    """
+    from .filter_function import compute_phase_variance
+    from .prism import analyze_noise_spectrum
+
+    t1 = profile.t1_us
+    t2 = profile.t2_us
+    sigma_sq = compute_phase_variance(dt_ns, profile, "XY4")
+    noise_type = analyze_noise_spectrum(dt_ns, profile)
+    ratio = t1 / t2 if t2 > 0 else float("inf")
+
+    return {
+        "T1_us": round(t1, 4),
+        "T2_us": round(t2, 4),
+        "sigma_phi_sq": round(sigma_sq, 8),
+        "noise_type": noise_type,
+        "T1_T2_ratio": round(ratio, 4),
+    }

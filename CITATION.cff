@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "QA(YD+SM): OpenQASM 3.0 Idle-Window Scheduler, Filter-Function Dynamical Decoupling Pass, and Density-Matrix Evaluator"
-version: 0.5.1
+version: 0.5.2
 date-released: 2026-12-25
 authors:
   - alias: "Zaksam"

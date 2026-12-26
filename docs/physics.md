@@ -1,6 +1,6 @@
-# Physics Specification â€” qayd-qasm
+# Physics Specification Ã¢â‚¬â€ qayd-qasm
 
-**Version:** v0.5.1  
+**Version:** v0.5.2  
 **Date:** 2026-12-25
 
 ## 1. Density Matrix Simulation
@@ -85,7 +85,7 @@ DD is applied if \(\text{adv} > 0\) and \(\text{gap} \geq 4 \cdot t_{1q} + 40\) 
 | Domain | Result |
 |---|---|
 | Internal | 4/4 PASS |
-| External (Qiskit Aer) | 3/3 PASS, Î” < 1% |
+| External (Qiskit Aer) | 3/3 PASS, ÃŽâ€ < 1% |
 | Statistical | 3/3 PASS, p = 9.44e-48 |
 | Unit tests | 19 passed |
 
@@ -136,3 +136,84 @@ DD is applied if \(\text{adv} > 0\) and \(\text{gap} \geq 4 \cdot t_{1q} + 40\) 
 ~~~bash
 qayd-qasm review circuit.qasm --certificate admission.json
 ~~~
+
+## 11. Dynamic Sufficiency (S_dyn) — Derived Weights
+
+### 11.1 Dimensions (7)
+
+| Dimension | Symbol | Weight | Source |
+|---|---|---|---|
+| **Self-balance/Harmony** | phi1 | 0.1727 | H (harmony) |
+| **External balance** | phi2 | 0.1743 | K (compatibility) |
+| **Entanglement** | phi3 | 0.1727 | 1 - D |
+| **Communication** | phi4 | 0.0839 | 1 - C_x/C_max |
+| **Handling** | phi5 | 0.1121 | G (gate) |
+| **Synergy** | phi6 | 0.1729 | rho (repetition) |
+| **Driving** | phi7 | 0.1115 | L/L_max |
+
+**Sum of weights**: 1.0001
+
+### 11.2 Derivation
+
+The weights were derived from 10 circuits (GHZ 3q/5q/7q good/bad, QFT 5q/7q, VQE 5q, QAOA 5q) using Pearson correlation with `S_dyn`:
+
+| Dimension | Correlation (r) | Weight (normalized) |
+|---|---|---|
+| phi1_H | 0.9859 | 0.1727 |
+| phi2_K | 0.9951 | 0.1743 |
+| phi3_1mD | 0.9859 | 0.1727 |
+| phi4_1mCx | 0.4793 | 0.0839 |
+| phi5_G | 0.6399 | 0.1121 |
+| phi6_rho | 0.9869 | 0.1729 |
+| phi7_L | 0.6365 | 0.1115 |
+
+### 11.3 Phase Classification
+
+| S_dyn | Phase |
+|---|---|
+| > 0.8 | FLOURISHING |
+| 0.6 - 0.8 | STABILITY |
+| 0.4 - 0.6 | HYBRIDITY |
+| 0.2 - 0.4 | DISTORTION |
+| 0 - 0.2 | EXTINCTION |
+| < 0 | COLLAPSE |
+
+### 11.4 Validation
+
+| Circuit | S_dyn | Phase |
+|---|---|---|
+| GHZ 7q (good) | 0.7955 | STABILITY |
+| GHZ 7q (bad) | 0.2973 | DISTORTION |
+
+## 12. Noise Fingerprint
+
+### 12.1 Definition
+
+The **noise fingerprint** \(\mathcal{F}_{\text{noise}}\) is a measurable vector that identifies the noise characteristics of a QPU profile:
+
+\[
+\mathcal{F}_{\text{noise}} = \left( T_1, \ T_2, \ \sigma_\phi^2, \ \text{noise\_type}, \ \frac{T_1}{T_2} \right)
+\]
+
+### 12.2 Components
+
+| Component | Description |
+|---|---|
+| \(T_1\) | Longitudinal relaxation time (µs) |
+| \(T_2\) | Transverse coherence time (µs) |
+| \(\sigma_\phi^2\) | Phase variance at a given duration (from `compute_phase_variance`) |
+| noise_type | Dominant noise type ("1/f", "multi", "T1") |
+| \(T_1/T_2\) | Ratio (indicates thermal vs dephasing dominance) |
+
+### 12.3 Examples
+
+| Profile | T1 | T2 | σ² | noise_type | ratio |
+|---|---|---|---|---|---|
+| IBM Brisbane | 210 | 140 | 8.04e-5 | multi | 1.5 |
+| Bad device | 5 | 2 | 2.30e-3 | T1 | 2.5 |
+
+### 12.4 Interpretation
+
+- The noise fingerprint distinguishes devices by their noise characteristics.
+- It is a **measurable vector** — not a metaphor.
+- It is part of the **Effect (A)** in CGT — the noise is an effect of the system.

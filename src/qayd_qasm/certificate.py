@@ -1,4 +1,4 @@
-﻿"""SHA3-256 admission certificate generation for qayd-qasm."""
+"""SHA3-256 admission certificate generation for qayd-qasm."""
 import hashlib
 import json
 from datetime import datetime, timezone
@@ -21,7 +21,7 @@ def generate_admission_certificate(report, profile, original_qasm: str) -> dict:
     """
     certificate = {
         "tool": "qayd-qasm",
-        "version": "0.5.1",
+        "version": "0.5.2",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "calibration": {
             "backend_name": profile.backend_name,
@@ -31,6 +31,7 @@ def generate_admission_certificate(report, profile, original_qasm: str) -> dict:
             "two_qubit_error": profile.two_qubit_error,
         },
         "calibration_source": report.calibration_source,
+        "noise_fingerprint": report.noise_fingerprint,
         "circuit": {
             "original_hash": _sha3_256(original_qasm),
             "shielded_hash": _sha3_256(report.shielded_qasm),
@@ -64,3 +65,4 @@ def save_certificate(certificate: dict, path: str) -> None:
     """Save certificate to JSON file."""
     with open(path, "w", encoding="utf-8") as f:
         json.dump(certificate, f, indent=2, ensure_ascii=False)
+

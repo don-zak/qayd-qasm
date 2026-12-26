@@ -1,4 +1,4 @@
-﻿# Changelog
+# Changelog
 
 ## - 2026-12-25
 - Unified scientific package title and metadata across PyPI, GitHub, and ZAXAM-TECH portfolio.

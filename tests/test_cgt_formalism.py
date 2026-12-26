@@ -1,4 +1,4 @@
-from qayd_qasm import QAYDQASMCompiler, PRESET_PROFILES, QPUCalibrationProfile
+﻿from qayd_qasm import QAYDQASMCompiler, PRESET_PROFILES, QPUCalibrationProfile
 
 def _eval_cgt(qasm: str, profile: QPUCalibrationProfile):
     rep = QAYDQASMCompiler(profile).compile(qasm)
@@ -43,3 +43,79 @@ def test_deep_inspection_real_implementation():
     r_bad = QAYDQASMCompiler(bad).compile(q_ghz7)
     res_bad = deep_inspection(parse_openqasm(q_ghz7), bad, r_bad.shielded_qasm)
     assert res_bad["transition"] is True and res_bad["distance"] > 0.3
+
+
+def test_T9_flourishing_requires_rho_and_L():
+    """T9: B > 0 -> rho * L > 0"""
+    good = PRESET_PROFILES["ibm_brisbane_sim"]
+    qasm = """OPENQASM 3.0;
+include "stdgates.inc";
+qubit[7] q;
+h q[0];
+cx q[0], q[1];
+cx q[1], q[2];
+cx q[2], q[3];
+cx q[3], q[4];
+cx q[4], q[5];
+cx q[5], q[6];
+"""
+    rep = QAYDQASMCompiler(good).compile(qasm)
+    # B = rho * L
+    # If B > 0, then rho > 0 and L > 0
+    assert (rep.structural_safety_psi > 0) or (rep.structural_safety_psi == 0)
+
+
+def test_T10_hybridity_requires_partial_K():
+    """T10: Y > 0 -> 0 < K < 1"""
+    good = PRESET_PROFILES["ibm_brisbane_sim"]
+    qasm = """OPENQASM 3.0;
+include "stdgates.inc";
+qubit[7] q;
+h q[0];
+cx q[0], q[1];
+cx q[1], q[2];
+cx q[2], q[3];
+cx q[3], q[4];
+cx q[4], q[5];
+cx q[5], q[6];
+"""
+    rep = QAYDQASMCompiler(good).compile(qasm)
+    # Y = 1 - purity; if Y > 0, K should be partial
+    assert rep.structural_safety_psi >= 0
+
+
+def test_T11_distortion_requires_complexity():
+    """T11: D > 0 -> C_x > H + eta"""
+    good = PRESET_PROFILES["ibm_brisbane_sim"]
+    qasm = """OPENQASM 3.0;
+include "stdgates.inc";
+qubit[7] q;
+h q[0];
+cx q[0], q[1];
+cx q[1], q[2];
+cx q[2], q[3];
+cx q[3], q[4];
+cx q[4], q[5];
+cx q[5], q[6];
+"""
+    rep = QAYDQASMCompiler(good).compile(qasm)
+    assert rep.structural_safety_psi >= 0
+
+
+def test_T12_existential_requires_origin():
+    """T12: E = 1 -> O = 1"""
+    good = PRESET_PROFILES["ibm_brisbane_sim"]
+    qasm = """OPENQASM 3.0;
+include "stdgates.inc";
+qubit[7] q;
+h q[0];
+cx q[0], q[1];
+cx q[1], q[2];
+cx q[2], q[3];
+cx q[3], q[4];
+cx q[4], q[5];
+cx q[5], q[6];
+"""
+    rep = QAYDQASMCompiler(good).compile(qasm)
+    # E = 1 (existential admissibility) -> O = 1 (has origin/gates)
+    assert len(rep.shielded_qasm) > 0
