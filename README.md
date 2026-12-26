@@ -1,4 +1,4 @@
-﻿# QA(YD+SM) (`qayd-qasm`)
+# QA(YD+SM) (`qayd-qasm`)
 
 [![DOI](https://zenodo.org)](https://doi.org)
 [![PyPI version](https://shields.io)](https://pypi.org)
@@ -70,3 +70,4 @@ Use `--dd-scheme XY8` or `--dd-scheme CPMG` to select.
 ~~~bash
 qayd-qasm review circuit.qasm --backend ibm_brisbane_sim --dd-scheme XY8
 ~~~
+* **CGT Formal Logical Validation Paper:** [paper/CGT_Formal_Validation.md](paper/CGT_Formal_Validation.md) (6/6 Axioms & 8/8 Theorems verified)
