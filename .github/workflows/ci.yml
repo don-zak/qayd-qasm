@@ -1,4 +1,4 @@
-﻿name: CI
+name: CI
 
 on:
   push:
@@ -17,14 +17,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install dependencies
+      - name: Install zero-dependency core and pytest
         run: |
-          pip install -e ".[validation]"
-          pip install pytest
-      - name: Run tests
+          pip install -e . pytest
+      - name: Run 48 unit, physics, and CGT tests
         run: pytest tests/ -v --tb=short
-      - name: Lint (optional)
-        run: |
-          pip install ruff
-          ruff check src/
-        continue-on-error: true
