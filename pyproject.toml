@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qayd-qasm"
-version = "0.5.1"
+version = "0.5.2"
 description = "QA(YD+SM): OpenQASM 3.0 Idle-Window Scheduler, Filter-Function Dynamical Decoupling Pass, and Density-Matrix Evaluator"
 readme = "README.md"
 requires-python = ">=3.11"
