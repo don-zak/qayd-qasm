@@ -1,4 +1,4 @@
-﻿import argparse, hashlib, json, platform, sys, uuid
+import argparse, hashlib, json, platform, sys, uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from .calibration import PRESET_PROFILES
@@ -15,9 +15,11 @@ def main() -> int:
     parser.add_argument("input_file", nargs="?", help="Path to input .qasm file")
     parser.add_argument("-o", "--output", help="Path to write shielded .qasm file")
     parser.add_argument("-b", "--backend", default="ibm_brisbane_sim", choices=list(PRESET_PROFILES.keys()))
+    parser.add_argument("--dd-scheme", default="XY4", choices=["XY4", "XY8", "CPMG", "UDD"], help="Dynamical decoupling sequence")
     parser.add_argument("--calibration-source", default="builtin", choices=["builtin", "snapshot"], help="Calibration source")
     parser.add_argument("--snapshot-path", help="Path to calibration snapshot JSON (required if --calibration-source snapshot)")
     parser.add_argument("--certificate", help="Path to write SHA3-256 admission certificate JSON")
+    parser.add_argument("--deep", action="store_true", help="Run deep inspection (distance, size, K, S_dyn, phase, transition)")
     parser.add_argument("--machine-id", action="store_true", help="Display hardware fingerprint for Pro licensing")
     parser.add_argument("--export-report", action="store_true", help="Export anonymized benchmark JSON")
     args = parser.parse_args()
@@ -43,10 +45,7 @@ def main() -> int:
         profile = load_snapshot(args.snapshot_path)
     else:
         profile = PRESET_PROFILES[args.backend]
-    compiler = QAYDQASMCompiler(
-        profile=profile,
-        calibration_source=args.calibration_source,
-    )
+    compiler = QAYDQASMCompiler(profile=profile, dd_scheme=args.dd_scheme, calibration_source=args.calibration_source)
     qasm_text = qasm_path.read_text(encoding="utf-8")
     report = compiler.compile(qasm_text)
     bench = evaluate_benchmark(report)
@@ -56,6 +55,20 @@ def main() -> int:
 
     if args.output:
         Path(args.output).write_text(report.shielded_qasm, encoding="utf-8")
+
+    if args.deep:
+        from .physics_sim import deep_inspection_v2
+        from .parser import parse_openqasm
+        parsed = parse_openqasm(qasm_text)
+        di = deep_inspection_v2(parsed, profile, report.shielded_qasm)
+        print(f"\n[Deep Inspection]")
+        print(f"  distance: {di['distance']}")
+        print(f"  size: {di['size']}")
+        print(f"  K: {di['K']}")
+        print(f"  S_dyn: {di['S_dyn']}")
+        print(f"  phase: {di['phase']}")
+        print(f"  transition: {di['transition']}")
+        print(f"  threshold_K: {di['threshold_K']}")
 
     if args.certificate:
         from .certificate import generate_admission_certificate, save_certificate
@@ -84,5 +97,6 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
 
 
