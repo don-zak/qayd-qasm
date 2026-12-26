@@ -1,0 +1,249 @@
+{
+  "circuits": {
+    "ghz3": {
+      "name": "GHZ 3q (good)",
+      "O": 1,
+      "C": 1,
+      "A": 0,
+      "E": 1,
+      "constraint": 0,
+      "compatibility": 1,
+      "K_val": 0.9744,
+      "K_purity": 0.9744,
+      "K_entropy": 0.0,
+      "K_entanglement": 1.0,
+      "D_val": 0.0,
+      "C_x": 1.0,
+      "H": 0.9871,
+      "Y_val": 0.0256,
+      "B_val": 0.6029,
+      "gate": 0.0,
+      "retention": 1.0,
+      "harmony": 0.9871,
+      "distortion": 0.0129,
+      "rho": 0.9744,
+      "driving_force": 0.635,
+      "psi": 0.9871,
+      "hybridity": 0.0,
+      "complexity": 1.0,
+      "eta": 0.1,
+      "raw_fidelity": 98.71,
+      "shielded_fidelity": 98.71,
+      "gain": 0.0,
+      "windows": 0,
+      "total_ns": 635.0
+    },
+    "ghz7": {
+      "name": "GHZ 7q (good)",
+      "O": 1,
+      "C": 1,
+      "A": 1,
+      "E": 1,
+      "constraint": 1,
+      "compatibility": 1,
+      "K_val": 0.8858,
+      "K_purity": 0.8858,
+      "K_entropy": 0.0,
+      "K_entanglement": 1.0,
+      "D_val": 0.0,
+      "C_x": 1.0,
+      "H": 0.941,
+      "Y_val": 0.1142,
+      "B_val": 1.4393,
+      "gate": 0.5714,
+      "retention": 1.0,
+      "harmony": 0.941,
+      "distortion": 0.059,
+      "rho": 0.8855,
+      "driving_force": 1.835,
+      "psi": 0.941,
+      "hybridity": 0.0,
+      "complexity": 1.0,
+      "eta": 0.1,
+      "raw_fidelity": 95.26,
+      "shielded_fidelity": 94.1,
+      "gain": -1.16,
+      "windows": 4,
+      "total_ns": 1835.0
+    },
+    "empty": {
+      "name": "Empty 1q (good)",
+      "O": 0,
+      "C": 1,
+      "A": 0,
+      "E": 0,
+      "constraint": 0,
+      "compatibility": 1,
+      "K_val": 1.0,
+      "K_purity": 1.0,
+      "K_entropy": 0.0,
+      "K_entanglement": 0.0,
+      "D_val": 0.0,
+      "C_x": 0.0,
+      "H": 1.0,
+      "Y_val": 0.0,
+      "B_val": 0.0,
+      "gate": 0.0,
+      "retention": 1.0,
+      "harmony": 1.0,
+      "distortion": 0.0,
+      "rho": 1.0,
+      "driving_force": 0.0,
+      "psi": 1.0,
+      "hybridity": 0.0,
+      "complexity": 0.0,
+      "eta": 0.1,
+      "raw_fidelity": 100.0,
+      "shielded_fidelity": 100.0,
+      "gain": 0.0,
+      "windows": 0,
+      "total_ns": 0.0
+    },
+    "ghz7_bad": {
+      "name": "GHZ 7q (bad)",
+      "O": 1,
+      "C": 1,
+      "A": 0,
+      "E": 1,
+      "constraint": 0,
+      "compatibility": 0,
+      "K_val": 0.1901,
+      "K_purity": 0.1901,
+      "K_entropy": 0.0,
+      "K_entanglement": 1.0,
+      "D_val": 0.5617,
+      "C_x": 1.0,
+      "H": 0.3383,
+      "Y_val": 0.8099,
+      "B_val": 0.0664,
+      "gate": 0.0,
+      "retention": 1.0,
+      "harmony": 0.3383,
+      "distortion": 0.6617,
+      "rho": 0.0,
+      "driving_force": 3.05,
+      "psi": 0.3383,
+      "hybridity": 0.0,
+      "complexity": 1.0,
+      "eta": 0.1,
+      "raw_fidelity": 33.83,
+      "shielded_fidelity": 33.83,
+      "gain": 0.0,
+      "windows": 0,
+      "total_ns": 3050.0
+    }
+  },
+  "axioms": {
+    "Axiom1_Existential": {
+      "status": "PASS",
+      "details": {
+        "O": 0,
+        "C": 1,
+        "A": 0,
+        "E": 0
+      }
+    },
+    "Axiom2_Constraint": {
+      "status": "PASS",
+      "details": {
+        "constraint": 0,
+        "windows": 0
+      }
+    },
+    "Axiom3_Compatibility": {
+      "status": "PASS",
+      "details": {
+        "K": 1,
+        "rho": 0.8855
+      }
+    },
+    "Axiom4_Gate": {
+      "status": "PASS",
+      "details": {
+        "gate": 0.5714
+      }
+    },
+    "Axiom5_Retention": {
+      "status": "PASS",
+      "details": {
+        "rho": 0.8855,
+        "expected": 0.8855
+      }
+    },
+    "Axiom6_DrivingForce": {
+      "status": "PASS",
+      "details": {
+        "L": 1.835,
+        "total_ns": 1835.0
+      }
+    }
+  },
+  "theorems": {
+    "Theorem1": {
+      "status": "PASS",
+      "details": {
+        "E": 1,
+        "O": 1,
+        "C": 1,
+        "A": 0
+      }
+    },
+    "Theorem2": {
+      "status": "PASS",
+      "details": {
+        "E": 0
+      }
+    },
+    "Theorem3": {
+      "status": "PASS",
+      "details": {
+        "K": 1,
+        "rho": 0.8855
+      }
+    },
+    "Theorem4": {
+      "status": "PASS",
+      "details": {
+        "K": 0,
+        "E": 1
+      }
+    },
+    "Theorem5": {
+      "status": "PASS",
+      "details": {
+        "rho": 0.8855,
+        "threshold": 0.55
+      }
+    },
+    "Theorem6": {
+      "status": "PASS",
+      "details": {
+        "Y": 0.1142,
+        "K_val": 0.8858
+      }
+    },
+    "Theorem7": {
+      "status": "PASS",
+      "details": {
+        "D": 0.0,
+        "C_x": 1.0,
+        "H": 0.941,
+        "eta": 0.1
+      }
+    },
+    "Theorem8": {
+      "status": "PASS",
+      "details": {
+        "L": 1.835,
+        "total_ns": 1835.0
+      }
+    }
+  },
+  "summary": {
+    "axioms_pass": 6,
+    "axioms_fail": 0,
+    "theorems_pass": 8,
+    "theorems_fail": 0,
+    "theorems_na": 0
+  }
+}

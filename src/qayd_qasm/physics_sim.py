@@ -356,3 +356,352 @@ def _simulate_with_mps(parsed, profile, shielded_qasm):
     fidelity_pct = max(0.0, min(100.0, fidelity * 100.0))
 
     return fidelity_pct
+
+
+def compute_K(parsed, profile, shielded_qasm, w_purity=1/3, w_entropy=1/3, w_entanglement=1/3):
+    """Compute K (Compatibility) = Coherence Preservation Ratio.
+
+    K = w1 * K_purity + w2 * K_entropy + w3 * K_entanglement
+
+    where:
+        K_purity = Tr(rho_DD^2) / Tr(rho_FREE^2)
+        K_entropy = (S_FREE - S_DD) / S_FREE
+        K_entanglement = E_DD / E_FREE
+
+    Returns dict with K and components.
+    """
+    import numpy as np
+
+    # Get density matrices
+    rho_free, _ = get_density_matrix(parsed, profile, shielded_qasm, use_shielded=False)
+    rho_dd, _ = get_density_matrix(parsed, profile, shielded_qasm, use_shielded=True)
+
+    rho_free_np = np.array(rho_free)
+    rho_dd_np = np.array(rho_dd)
+
+    # Purity
+    purity_free = float(np.real(np.trace(rho_free_np @ rho_free_np)))
+    purity_dd = float(np.real(np.trace(rho_dd_np @ rho_dd_np)))
+    K_purity = purity_dd / purity_free if purity_free > 0 else 0.0
+
+    # von Neumann entropy
+    def von_neumann(rho):
+        eigvals = np.linalg.eigvalsh(rho)
+        eigvals = eigvals[eigvals > 1e-12]
+        return -float(np.sum(eigvals * np.log(eigvals)))
+
+    S_free = von_neumann(rho_free_np)
+    S_dd = von_neumann(rho_dd_np)
+    K_entropy = (S_free - S_dd) / S_free if S_free > 0 else 0.0
+
+    # Entanglement (simplified: use purity as proxy)
+    # For pure states, entanglement = 1 - purity
+    E_free = 1.0 - purity_free
+    E_dd = 1.0 - purity_dd
+    K_entanglement = E_dd / E_free if E_free > 0 else 0.0
+
+    # Weighted average
+    K = w_purity * K_purity + w_entropy * K_entropy + w_entanglement * K_entanglement
+
+    return {
+        "K": round(K, 4),
+        "K_purity": round(K_purity, 4),
+        "K_entropy": round(K_entropy, 4),
+        "K_entanglement": round(K_entanglement, 4),
+        "purity_free": round(purity_free, 4),
+        "purity_dd": round(purity_dd, 4),
+        "S_free": round(S_free, 4),
+        "S_dd": round(S_dd, 4),
+    }
+
+
+def compute_K_v2(parsed, profile, shielded_qasm):
+    """Compute K (Compatibility) = Coherence Preservation Ratio.
+
+    K = w1 * K_purity + w2 * K_entropy + w3 * K_entanglement
+
+    where:
+        K_purity = Tr(rho_DD^2) / Tr(rho_ideal^2)
+        K_entropy = (S_ideal - S_DD) / S_ideal
+        K_entanglement = E_DD / E_ideal
+
+    Uses rho_ideal (no noise) as reference instead of rho_free.
+    """
+    import numpy as np
+
+    # Get density matrices
+    rho_ideal = get_density_matrix_v2(parsed, profile, shielded_qasm, use_shielded=False, use_ideal=True)
+    rho_dd, _ = get_density_matrix(parsed, profile, shielded_qasm, use_shielded=True)
+
+    rho_ideal_np = np.array(rho_ideal)
+    rho_dd_np = np.array(rho_dd)
+
+    # Purity
+    purity_ideal = float(np.real(np.trace(rho_ideal_np @ rho_ideal_np)))
+    purity_dd = float(np.real(np.trace(rho_dd_np @ rho_dd_np)))
+    K_purity = purity_dd / purity_ideal if purity_ideal > 0 else 0.0
+
+    # von Neumann entropy
+    def von_neumann(rho):
+        eigvals = np.linalg.eigvalsh(rho)
+        eigvals = eigvals[eigvals > 1e-12]
+        return -float(np.sum(eigvals * np.log(eigvals)))
+
+    S_ideal = von_neumann(rho_ideal_np)
+    S_dd = von_neumann(rho_dd_np)
+    # Handle S_ideal = 0 (pure ideal state): K_entropy = 0 if S_dd = 0, else 0
+    if S_ideal > 1e-10:
+        K_entropy = (S_ideal - S_dd) / S_ideal
+    else:
+        K_entropy = 0.0 if S_dd < 1e-10 else 0.0
+
+    # Entanglement (simplified: use purity as proxy)
+    E_ideal = 1.0 - purity_ideal
+    E_dd = 1.0 - purity_dd
+    if E_ideal > 1e-10:
+        K_entanglement = E_dd / E_ideal
+    else:
+        K_entanglement = 0.0 if E_dd < 1e-10 else 1.0
+
+    # Weighted average: only use K_purity when S_ideal = 0
+    if S_ideal < 1e-10:
+        K = K_purity
+    else:
+        w1, w2, w3 = 1/3, 1/3, 1/3
+        K = w1 * K_purity + w2 * K_entropy + w3 * K_entanglement
+
+    # Clamp to [0, 1]
+    K = max(0.0, min(1.0, K))
+
+    return {
+        "K": round(K, 4),
+        "K_purity": round(K_purity, 4),
+        "K_entropy": round(K_entropy, 4),
+        "K_entanglement": round(K_entanglement, 4),
+        "purity_ideal": round(purity_ideal, 4),
+        "purity_dd": round(purity_dd, 4),
+        "S_ideal": round(S_ideal, 4),
+        "S_dd": round(S_dd, 4),
+    }
+
+
+def get_density_matrix_v2(parsed, profile, shielded_qasm, use_shielded=True, use_ideal=False):
+    """Return density matrix rho with option for ideal (no noise) simulation.
+
+    Args:
+        parsed: ParsedCircuit
+        profile: QPUCalibrationProfile
+        shielded_qasm: QASM string
+        use_shielded: If True, simulate shielded; if False, simulate raw
+        use_ideal: If True, simulate without noise (ideal)
+    """
+    import re
+    n = parsed.num_qubits
+    if n > 7:
+        raise ValueError(f"get_density_matrix_v2 supports n <= 7 (got {n})")
+
+    dim = 1 << n
+    inv_sqrt2 = 1.0 / math.sqrt(2.0)
+    H_GATE = [[inv_sqrt2 + 0j, inv_sqrt2 + 0j], [inv_sqrt2 + 0j, -inv_sqrt2 + 0j]]
+    X_GATE = [[0j, 1.0 + 0j], [1.0 + 0j, 0j]]
+    Y_GATE = [[0j, -1j], [1j, 0j]]
+
+    rho = [[0j] * dim for _ in range(dim)]
+    rho[0][0] = 1.0 + 0j
+
+    if use_ideal:
+        # Ideal simulation: no noise
+        for inst in parsed.instructions:
+            if inst.is_directive:
+                continue
+            if inst.op == "h":
+                rho = _apply_1q(rho, n, inst.qubits[0], H_GATE)
+            elif inst.op == "x":
+                rho = _apply_1q(rho, n, inst.qubits[0], X_GATE)
+            elif inst.op == "y":
+                rho = _apply_1q(rho, n, inst.qubits[0], Y_GATE)
+            elif inst.op == "cx" and len(inst.qubits) == 2:
+                rho = _apply_cx(rho, n, inst.qubits[0], inst.qubits[1])
+        return rho
+
+    # Noisy simulation (same as get_density_matrix)
+    clocks = [0.0] * n
+    for inst in parsed.instructions:
+        if inst.is_directive:
+            continue
+        dur = profile.gate_time_2q_ns if inst.is_two_qubit else profile.gate_time_1q_ns
+        start_t = max(clocks[q] for q in inst.qubits)
+        for q in inst.qubits:
+            rho = _decohere(rho, n, q, start_t - clocks[q], profile, False)
+        if inst.op == "h":
+            rho = _depol_1q(_apply_1q(rho, n, inst.qubits[0], H_GATE), n, inst.qubits[0], profile.single_qubit_error)
+        elif inst.op == "x":
+            rho = _depol_1q(_apply_1q(rho, n, inst.qubits[0], X_GATE), n, inst.qubits[0], profile.single_qubit_error)
+        elif inst.op == "y":
+            rho = _depol_1q(_apply_1q(rho, n, inst.qubits[0], Y_GATE), n, inst.qubits[0], profile.single_qubit_error)
+        elif inst.op == "cx" and len(inst.qubits) == 2:
+            rho = _depol_1q(_depol_1q(_apply_cx(rho, n, inst.qubits[0], inst.qubits[1]), n, inst.qubits[0], profile.two_qubit_error * 0.5), n, inst.qubits[1], profile.two_qubit_error * 0.5)
+        for q in inst.qubits:
+            clocks[q] = start_t + dur
+    end_all = max(clocks) if clocks else 0.0
+    for q in range(n):
+        rho = _decohere(rho, n, q, end_all - clocks[q], profile, False)
+    return rho
+
+
+
+
+def compute_D(parsed, profile, shielded_qasm):
+    """Compute D (Distortion) = max(0, (C_x - (H + eta)) / C_x).
+
+    where:
+        C_x = complexity = gates / qubits
+        H = harmony = shielded fidelity (psi)
+        eta = regulation margin = 0.1
+
+    D in [0, 1]. D = 0 -> no distortion (C_x <= H + eta).
+    D > 0 -> distortion (C_x > H + eta).
+    """
+    n = parsed.num_qubits
+    if n > 7:
+        raise ValueError(f"compute_D supports n <= 7 (got {n})")
+
+    # Complexity: C_x = gates / qubits
+    n_gates = len(parsed.instructions)
+    C_x = n_gates / max(1, n)
+
+    # Harmony: H = psi (shielded fidelity)
+    r = simulate_density_matrix_fidelity(parsed, profile, shielded_qasm)
+    H = r.shielded_state_fidelity_pct / 100.0
+
+    # Regulation margin
+    eta = 0.1
+
+    # Distortion
+    if C_x > H + eta:
+        D = (C_x - (H + eta)) / C_x
+    else:
+        D = 0.0
+
+    D = max(0.0, min(1.0, D))
+
+    return {
+        "D": round(D, 4),
+        "C_x": round(C_x, 4),
+        "H": round(H, 4),
+        "eta": eta,
+        "C_x_gt_H_plus_eta": C_x > H + eta,
+    }
+
+
+def compute_Y(parsed, profile, shielded_qasm):
+    """Compute Y (Hybridity) = 1 - Tr(rho_DD^2).
+
+    Y in [0, 1]. Y = 0 -> pure state (no hybridity).
+    Y = 1 -> maximally mixed state (maximum hybridity).
+    """
+    import numpy as np
+
+    n = parsed.num_qubits
+    if n > 7:
+        raise ValueError(f"compute_Y supports n <= 7 (got {n})")
+
+    rho_dd, _ = get_density_matrix(parsed, profile, shielded_qasm, use_shielded=True)
+    rho_dd_np = np.array(rho_dd)
+
+    purity_dd = float(np.real(np.trace(rho_dd_np @ rho_dd_np)))
+    Y = 1.0 - purity_dd
+    Y = max(0.0, min(1.0, Y))
+
+    return {
+        "Y": round(Y, 4),
+        "purity_dd": round(purity_dd, 4),
+    }
+
+
+def compute_B(parsed, profile, shielded_qasm):
+    """Compute B (Flourishing) = rho * L.
+
+    where:
+        rho = repetition coefficient (from CGT)
+        L = driving force (from CGT)
+
+    B > 0 -> flourishing. B = 0 -> no flourishing.
+    """
+    import numpy as np
+
+    n = parsed.num_qubits
+    if n > 7:
+        raise ValueError(f"compute_B supports n <= 7 (got {n})")
+
+    # Get rho and L from compute_K_v2 and scheduler
+    k_result = compute_K_v2(parsed, profile, shielded_qasm)
+    K = k_result["K"]
+
+    # Get fidelity and duration from simulate_density_matrix_fidelity
+    r = simulate_density_matrix_fidelity(parsed, profile, shielded_qasm)
+    H = r.shielded_state_fidelity_pct / 100.0
+    D = 1.0 - H
+
+    from .scheduler import schedule_and_shield
+    _, windows, total_ns = schedule_and_shield(parsed, profile)
+    L = 1.0 * (total_ns / 1000.0) * 1.0 * 1.0 * 1.0
+
+    R = 1.0
+    rho = R * H * K * (1 - D)
+    B = rho * L
+
+    return {
+        "B": round(B, 4),
+        "rho": round(rho, 4),
+        "L": round(L, 4),
+        "K": round(K, 4),
+        "H": round(H, 4),
+        "D": round(D, 4),
+    }
+
+
+
+def deep_inspection(parsed, profile, shielded_qasm, threshold_K=0.55):
+    """Deep inspection: distance, size, K, and critical transition point.
+
+    Args:
+        parsed: ParsedCircuit
+        profile: QPUCalibrationProfile
+        shielded_qasm: QASM string (may include DD)
+        threshold_K: threshold for transition (default 0.55)
+
+    Returns:
+        dict with distance, size, K, transition, threshold_K.
+    """
+    import numpy as np
+
+    n = parsed.num_qubits
+    if n > 7:
+        raise ValueError(f"deep_inspection supports n <= 7 (got {n})")
+
+    rho_ideal = get_density_matrix_v2(parsed, profile, shielded_qasm, use_shielded=False, use_ideal=True)
+    rho_dd, _ = get_density_matrix(parsed, profile, shielded_qasm, use_shielded=True)
+
+    rho_ideal_np = np.array(rho_ideal)
+    rho_dd_np = np.array(rho_dd)
+
+    # Distance (Frobenius norm)
+    d = float(np.linalg.norm(rho_dd_np - rho_ideal_np, 'fro'))
+
+    # Size: number of qubits
+    S = n
+
+    # K (compatibility)
+    K = float(np.real(np.trace(rho_dd_np @ rho_dd_np) / np.trace(rho_ideal_np @ rho_ideal_np)))
+
+    # Transition
+    transition = K < threshold_K
+
+    return {
+        "distance": round(d, 4),
+        "size": S,
+        "K": round(K, 4),
+        "transition": transition,
+        "threshold_K": threshold_K,
+    }

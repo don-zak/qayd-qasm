@@ -26,3 +26,19 @@ def test_cgt_axioms_and_theorems_consistent():
     assert ghz3["E"] == 1 and ghz3["K"] == 1 and ghz3["rho"] > 0.55
     # T4: Low-fidelity regime triggers K=0 and rho=0
     assert ghz7_bad["K"] == 0 and ghz7_bad["rho"] == 0.0 and ghz7_bad["E"] == 1
+
+def test_deep_inspection_real_implementation():
+    from qayd_qasm.parser import parse_openqasm
+    from qayd_qasm.physics_sim import deep_inspection
+
+    good = PRESET_PROFILES["ibm_brisbane_sim"]
+    bad = QPUCalibrationProfile("bad_qpu", t1_us=5.0, t2_us=2.0, single_qubit_error=0.05, two_qubit_error=0.1)
+
+    q_ghz3 = 'OPENQASM 3.0;\ninclude "stdgates.inc";\nqubit[3] q;\nh q[0];\ncx q[0], q[1];\ncx q[1], q[2];\n'
+    r_good = QAYDQASMCompiler(good).compile(q_ghz3)
+    res_good = deep_inspection(parse_openqasm(q_ghz3), good, r_good.shielded_qasm)
+    assert res_good["size"] == 3 and res_good["transition"] is False
+
+    r_bad = QAYDQASMCompiler(bad).compile(q_ghz3)
+    res_bad = deep_inspection(parse_openqasm(q_ghz3), bad, r_bad.shielded_qasm)
+    assert res_bad["transition"] is True and res_bad["distance"] > 0.3

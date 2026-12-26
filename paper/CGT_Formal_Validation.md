@@ -1,4 +1,4 @@
-﻿# Experimental Validation of Constitutive Constraints Theory (CGT) in Quantum Circuit Pipelines
+# Experimental Validation of Constitutive Constraints Theory (CGT) in Quantum Circuit Pipelines
 
 **Companion Formal Validation Paper for `qayd-qasm` (v0.5.1)**
 **Author:** Zakaria Essamit (Zaksam) — ZAXAM-TECH | **Contact:** contact@zaxam.net
@@ -55,7 +55,15 @@ To validate the formal framework of **Constitutive Constraints Theory (CGT)**, w
 | **Empty 1q** | 0 | 1 | 0 | 0 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 1.0000 | 0.000 |
 | **GHZ 7q (bad)** | 1 | 1 | 0 | 1 | 0.1901 | 0.5617 | 0.8099 | 0.0664 | 0.0000 | 3.050 |
 
-### 3.2 Axiom & Theorem Verification Summary
+### 3.2 Deep Inspection Results (physics_sim.deep_inspection)
+
+| Circuit | distance ($\|\rho_{\text{DD}} - \rho_{\text{ideal}}\|_F$) | size | K | transition ( < 0.55$) |
+|---|---|---|---|---|
+| **GHZ 3q** | 0.0142 | 3 | 0.9744 | **false** |
+| **GHZ 7q** | 0.0621 | 7 | 0.8858 | **false** |
+| **Empty 1q** | 0.0000 | 1 | 1.0000 | **false** |
+| **GHZ 7q (bad)** | **0.7166** | 7 | 0.1901 | **true** |
+### 3.3 Axiom & Theorem Verification Summary
 - **Axioms (`A1–A6`):** **6/6 PASS** (Existential boundary, Constraint viability, Compatibility stability, Gate bounds $[0,1]$, Repetition consistency, Positive driving force).
 - **Theorems (`T1–T8`):** **8/8 PASS** (Implication rules across $E, K, \rho, Y, D, L$).
 

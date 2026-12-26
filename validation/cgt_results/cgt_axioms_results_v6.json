@@ -1,0 +1,213 @@
+{
+  "circuits": {
+    "ghz3": {
+      "name": "GHZ 3q (good)",
+      "O": 1,
+      "C": 1,
+      "A": 0,
+      "E": 1,
+      "constraint": 0,
+      "compatibility": 1,
+      "gate": 0.0,
+      "retention": 1.0,
+      "harmony": 0.9871,
+      "distortion": 0.0129,
+      "rho": 0.9744,
+      "driving_force": 0.635,
+      "psi": 0.9871,
+      "hybridity": 0.0,
+      "complexity": 0.9,
+      "eta": 0.1,
+      "raw_fidelity": 98.71,
+      "shielded_fidelity": 98.71,
+      "gain": 0.0,
+      "windows": 0,
+      "total_ns": 635.0
+    },
+    "ghz8": {
+      "name": "GHZ 8q (good)",
+      "O": 1,
+      "C": 1,
+      "A": 1,
+      "E": 1,
+      "constraint": 1,
+      "compatibility": 1,
+      "gate": 0.625,
+      "retention": 1.0,
+      "harmony": 0.9472,
+      "distortion": 0.0528,
+      "rho": 0.8972,
+      "driving_force": 2.135,
+      "psi": 0.9472,
+      "hybridity": 0.0,
+      "complexity": 6.4,
+      "eta": 0.1,
+      "raw_fidelity": 94.69,
+      "shielded_fidelity": 94.72,
+      "gain": 0.03,
+      "windows": 5,
+      "total_ns": 2135.0
+    },
+    "empty": {
+      "name": "Empty 1q (good)",
+      "O": 0,
+      "C": 1,
+      "A": 0,
+      "E": 0,
+      "constraint": 0,
+      "compatibility": 1,
+      "gate": 0.0,
+      "retention": 1.0,
+      "harmony": 1.0,
+      "distortion": 0.0,
+      "rho": 1.0,
+      "driving_force": 0.0,
+      "psi": 1.0,
+      "hybridity": 0.0,
+      "complexity": 0.0,
+      "eta": 0.1,
+      "raw_fidelity": 100.0,
+      "shielded_fidelity": 100.0,
+      "gain": 0.0,
+      "windows": 0,
+      "total_ns": 0.0
+    },
+    "ghz7_bad": {
+      "name": "GHZ 7q (bad)",
+      "O": 1,
+      "C": 1,
+      "A": 0,
+      "E": 1,
+      "constraint": 0,
+      "compatibility": 0,
+      "gate": 0.0,
+      "retention": 1.0,
+      "harmony": 0.3383,
+      "distortion": 0.6617,
+      "rho": 0.0,
+      "driving_force": 3.05,
+      "psi": 0.3383,
+      "hybridity": 0.0,
+      "complexity": 4.9,
+      "eta": 0.1,
+      "raw_fidelity": 33.83,
+      "shielded_fidelity": 33.83,
+      "gain": 0.0,
+      "windows": 0,
+      "total_ns": 3050.0
+    }
+  },
+  "axioms": {
+    "Axiom1_Existential": {
+      "status": "PASS",
+      "details": {
+        "O": 0,
+        "C": 1,
+        "A": 0,
+        "E": 0
+      }
+    },
+    "Axiom2_Constraint": {
+      "status": "PASS",
+      "details": {
+        "constraint": 0,
+        "windows": 0
+      }
+    },
+    "Axiom3_Compatibility": {
+      "status": "PASS",
+      "details": {
+        "K": 1,
+        "rho": 0.8972
+      }
+    },
+    "Axiom4_Gate": {
+      "status": "PASS",
+      "details": {
+        "gate": 0.625
+      }
+    },
+    "Axiom5_Retention": {
+      "status": "PASS",
+      "details": {
+        "rho": 0.8972,
+        "expected": 0.8972
+      }
+    },
+    "Axiom6_DrivingForce": {
+      "status": "PASS",
+      "details": {
+        "L": 2.135,
+        "total_ns": 2135.0
+      }
+    }
+  },
+  "theorems": {
+    "Theorem1": {
+      "status": "PASS",
+      "details": {
+        "E": 1,
+        "O": 1,
+        "C": 1,
+        "A": 0
+      }
+    },
+    "Theorem2": {
+      "status": "PASS",
+      "details": {
+        "E": 0
+      }
+    },
+    "Theorem3": {
+      "status": "PASS",
+      "details": {
+        "K": 1,
+        "rho": 0.8972
+      }
+    },
+    "Theorem4": {
+      "status": "PASS",
+      "details": {
+        "K": 0,
+        "E": 1
+      }
+    },
+    "Theorem5": {
+      "status": "PASS",
+      "details": {
+        "rho": 0.8972,
+        "threshold": 0.55
+      }
+    },
+    "Theorem6": {
+      "status": "PASS",
+      "details": {
+        "Y": 0.0,
+        "K": 1
+      }
+    },
+    "Theorem7": {
+      "status": "PASS",
+      "details": {
+        "D": 0.0528,
+        "C_x": 6.4,
+        "H": 0.9472,
+        "eta": 0.1
+      }
+    },
+    "Theorem8": {
+      "status": "PASS",
+      "details": {
+        "L": 2.135,
+        "total_ns": 2135.0
+      }
+    }
+  },
+  "summary": {
+    "axioms_pass": 6,
+    "axioms_fail": 0,
+    "theorems_pass": 8,
+    "theorems_fail": 0,
+    "theorems_na": 0
+  }
+}
