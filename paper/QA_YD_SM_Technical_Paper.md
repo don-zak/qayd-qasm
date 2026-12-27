@@ -1,7 +1,7 @@
 # QA(YD+SM) `qayd-qasm`: A Pre-Execution OpenQASM 3.0 Circuit Reviewer with Filter-Function Dynamical Decoupling
 
 **Technical Paper**  
-**Version:** v0.5.1+ (post-MPS, post-CI)  
+**Version:** v0.5.2 (post-MPS, post-CI)  
 **Date:** 2026-12-25  
 **Author:** Zaksam Ã¢â‚¬â€ ZAXAM-TECH  
 **Contact:** contact@zaxam.net  
