@@ -19,6 +19,6 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install zero-dependency core and pytest
         run: |
-          pip install -e . pytest numpy
+          pip install -e . pytest numpy numpy
       - name: Run 48 unit, physics, and CGT tests
         run: pytest tests/ -v --tb=short
