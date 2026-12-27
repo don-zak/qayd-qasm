@@ -1,4 +1,4 @@
-# Physics Specification Ã¢â‚¬â€ qayd-qasm
+﻿# Physics Specification ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â qayd-qasm
 
 **Version:** v0.5.2  
 **Date:** 2026-12-25
@@ -85,7 +85,7 @@ DD is applied if \(\text{adv} > 0\) and \(\text{gap} \geq 4 \cdot t_{1q} + 40\) 
 | Domain | Result |
 |---|---|
 | Internal | 4/4 PASS |
-| External (Qiskit Aer) | 3/3 PASS, ÃŽâ€ < 1% |
+| External (Qiskit Aer) | 3/3 PASS, ÃƒÅ½Ã¢â‚¬Â < 1% |
 | Statistical | 3/3 PASS, p = 9.44e-48 |
 | Unit tests | 19 passed |
 
@@ -137,7 +137,7 @@ DD is applied if \(\text{adv} > 0\) and \(\text{gap} \geq 4 \cdot t_{1q} + 40\) 
 qayd-qasm review circuit.qasm --certificate admission.json
 ~~~
 
-## 11. Dynamic Sufficiency (S_dyn) — Derived Weights
+## 11. Dynamic Sufficiency (S_dyn) â€” Derived Weights
 
 ### 11.1 Dimensions (7)
 
@@ -199,15 +199,15 @@ The **noise fingerprint** \(\mathcal{F}_{\text{noise}}\) is a measurable vector 
 
 | Component | Description |
 |---|---|
-| \(T_1\) | Longitudinal relaxation time (µs) |
-| \(T_2\) | Transverse coherence time (µs) |
+| \(T_1\) | Longitudinal relaxation time (Âµs) |
+| \(T_2\) | Transverse coherence time (Âµs) |
 | \(\sigma_\phi^2\) | Phase variance at a given duration (from `compute_phase_variance`) |
 | noise_type | Dominant noise type ("1/f", "multi", "T1") |
 | \(T_1/T_2\) | Ratio (indicates thermal vs dephasing dominance) |
 
 ### 12.3 Examples
 
-| Profile | T1 | T2 | σ² | noise_type | ratio |
+| Profile | T1 | T2 | ÏƒÂ² | noise_type | ratio |
 |---|---|---|---|---|---|
 | IBM Brisbane | 210 | 140 | 8.04e-5 | multi | 1.5 |
 | Bad device | 5 | 2 | 2.30e-3 | T1 | 2.5 |
@@ -215,5 +215,43 @@ The **noise fingerprint** \(\mathcal{F}_{\text{noise}}\) is a measurable vector 
 ### 12.4 Interpretation
 
 - The noise fingerprint distinguishes devices by their noise characteristics.
-- It is a **measurable vector** — not a metaphor.
-- It is part of the **Effect (A)** in CGT — the noise is an effect of the system.
+- It is a **measurable vector** â€” not a metaphor.
+- It is part of the **Effect (A)** in CGT â€” the noise is an effect of the system.
+
+## 13. Quantum Algorithm Generators
+
+### 13.1 QFT
+
+- 4-qubit QFT: Hadamard + controlled phase + bit-reversal swap.
+- Complexity: \(O(n^2)\) gates vs \(O(n \cdot 2^n)\) classically.
+- Reference: Coppersmith (1994).
+
+### 13.2 VQE
+
+**HEA (Hardware-Efficient Ansatz)** — practical for NISQ:
+- \(R_y(\theta)\), \(R_z(\theta)\) + CNOT entangling.
+- Less noise-sensitive than UCCSD (ACS 2025).
+
+**UCCSD** — higher accuracy on statevector, but more noise-sensitive (ACS 2025):
+- Simplified for small molecules (H₂, LiH, BeH₂).
+- Requires Jordan-Wigner mapping for full implementation.
+
+**Resource estimates (ACS 2023)**:
+
+| Molecule | Ansatz | Qubits | Depth | 2Q Gates | Parameters |
+|---|---|---|---|---|---|
+| H₂ | Simplified UCCD | 2 | 5 | 1 | 1 |
+| LiH | HEA | 4 | 9 | 6 | 8 |
+| LiH | UCCSD | 4 | 275 | 172 | 8 |
+| BeH₂ | UCCSD | 6 | 1480 | 1096 | 26 |
+
+### 13.3 QAOA
+
+- MaxCut: cost layer (ZZ) + mixer layer (Rx).
+- Edges parameterizable.
+
+### 13.4 Limitations
+
+- NISQ VQE does not yet surpass DFT/coupled cluster (Taylor & Francis 2026).
+- UCCSD is more sensitive to noise than HEA (ACS 2025).
+- Quantum computing remains "hypothesis-generating" for drug discovery.
