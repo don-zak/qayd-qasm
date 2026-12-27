@@ -1,4 +1,4 @@
-﻿import argparse, hashlib, json, platform, sys, uuid
+import argparse, hashlib, json, platform, sys, uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from .calibration import PRESET_PROFILES
@@ -11,6 +11,10 @@ def get_machine_id() -> str:
     return hashlib.sha256(raw).hexdigest()[:24]
 
 def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "studio":
+        from .studio import launch_studio
+        launch_studio()
+        return 0
     parser = argparse.ArgumentParser(description="QA(YD+SM) OpenQASM 3.0 Idle-Window Scheduler & Filter-Function DD Pass v0.6.0")
     parser.add_argument("input_file", nargs="?", help="Path to input .qasm file")
     parser.add_argument("-o", "--output", help="Path to write shielded .qasm file")
