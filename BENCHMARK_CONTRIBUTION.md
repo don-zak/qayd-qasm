@@ -1,4 +1,4 @@
-﻿# Community Benchmark Contribution Guide (`v0.5.1`)
+# Community Benchmark Contribution Guide (`v0.6.0`)
 
 Contribute reproducible OpenQASM 3.0 decoherence & dynamical decoupling benchmarks to **QA(YD+SM)** (`qayd-qasm`) and receive a complimentary **6-month Academic License** for `qayd_qasm_pro` (unlimited qubits + asymmetric Uhrig `UDD` sequences + `SHA3-256` execution certificates).
 

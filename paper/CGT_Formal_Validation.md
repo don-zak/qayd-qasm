@@ -1,6 +1,6 @@
 # Experimental Validation of Constitutive Constraints Theory (CGT) in Quantum Circuit Pipelines
 
-**Companion Formal Validation Paper for `qayd-qasm` (v0.5.1)**
+**Companion Formal Validation Paper for `qayd-qasm` (v0.6.0)**
 **Author:** Zakaria Essamit (Zaksam) — ZAXAM-TECH | **Contact:** contact@zaxam.net
 **Related Reference:** Essamit, Z. (2026). *Processual AI: A Self-Healing Multi-Agent Framework Governed by a Continuity Index (Ψ)*. DOI: `10.21203/rs.3.rs-8845292/v1`
 
@@ -8,7 +8,7 @@
 
 ## 1. Overview
 
-To validate the formal framework of **Constitutive Constraints Theory (CGT)**, we implemented a verification suite on top of `qayd-qasm` (`v0.5.1`). The tests verify that the axioms and theorems of the framework hold consistently across quantum circuits with varying structural and noise characteristics:
+To validate the formal framework of **Constitutive Constraints Theory (CGT)**, we implemented a verification suite on top of `qayd-qasm` (`v0.6.0`). The tests verify that the axioms and theorems of the framework hold consistently across quantum circuits with varying structural and noise characteristics:
 - **6 Axioms** (`A1–A6`)
 - **8 Theorems** (`T1–T8`)
 - **4 Benchmark Circuits** (`GHZ 3q`, `GHZ 7q`, `Empty 1q`, `GHZ 7q` with high-noise profile)

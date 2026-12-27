@@ -1,6 +1,6 @@
-﻿# Physics Specification ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â qayd-qasm
+# Physics Specification ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â qayd-qasm
 
-**Version:** v0.5.2  
+**Version:** v0.6.0  
 **Date:** 2026-12-25
 
 ## 1. Density Matrix Simulation

@@ -1,6 +1,6 @@
 # QA(YD+SM) Interactive Quantum Forensics Tutorials (EN | AR | FR)
 
-Official hands-on curriculum for **`qayd-qasm` (`v0.5.2`)** — zero-cloud OpenQASM 3.0 circuit forensics, filter-function dynamical decoupling, and pre-flight QPU governance.
+Official hands-on curriculum for **`qayd-qasm` (`v0.6.0`)** — zero-cloud OpenQASM 3.0 circuit forensics, filter-function dynamical decoupling, and pre-flight QPU governance.
 
 | # | Notebook | EN / AR / FR Topic | Launch |
 |---|---|---|---|

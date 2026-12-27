@@ -1,4 +1,4 @@
-﻿# Quickstart Tutorial — QA(YD+SM) (`qayd-qasm` v0.5.1)
+# Quickstart Tutorial — QA(YD+SM) (`qayd-qasm` v0.6.0)
 
 ## 1. Installation
 ```bash

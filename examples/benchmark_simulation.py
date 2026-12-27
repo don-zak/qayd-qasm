@@ -1,4 +1,4 @@
-﻿from qayd_qasm import QAYDQASMCompiler, PRESET_PROFILES, evaluate_benchmark
+from qayd_qasm import QAYDQASMCompiler, PRESET_PROFILES, evaluate_benchmark
 
 DEEP_IDLE_QASM = """
 OPENQASM 3.0;
@@ -21,7 +21,7 @@ def main():
     report = QAYDQASMCompiler(profile=profile).compile(DEEP_IDLE_QASM)
     bench = evaluate_benchmark(report)
     print("=" * 72)
-    print("QA(YD+SM) v0.5.1 — FILTER-FUNCTION DD & CGT SAFETY FACTOR BENCHMARK")
+    print("QA(YD+SM) v0.6.0 — FILTER-FUNCTION DD & CGT SAFETY FACTOR BENCHMARK")
     print("=" * 72)
     print(f"Admission Gate Status    : {report.admission_status}")
     print(f"Collapse Index (Lambda)  : {report.collapse_index_lambda} | Structural Safety (Psi): {report.structural_safety_psi}")

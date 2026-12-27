@@ -21,7 +21,7 @@ def generate_admission_certificate(report, profile, original_qasm: str) -> dict:
     """
     certificate = {
         "tool": "qayd-qasm",
-        "version": "0.5.2",
+        "version": "0.6.0",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "calibration": {
             "backend_name": profile.backend_name,
