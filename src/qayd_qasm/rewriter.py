@@ -1,4 +1,4 @@
-﻿import math
+import math
 from dataclasses import dataclass, field
 from .calibration import QPUCalibrationProfile
 from .parser import parse_openqasm
@@ -64,6 +64,8 @@ class QAYDQASMCompiler:
             )
 
         parsed = parse_openqasm(qasm_code)
+        if not parsed.instructions:
+            raise ValueError('Invalid or empty OpenQASM circuit: zero valid quantum gates detected.')
         if parsed.num_qubits > COMMUNITY_MAX_QUBITS:
             raise ValueError(
                 f"QA(YD+SM) Community Edition supports up to "
