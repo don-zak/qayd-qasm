@@ -64,8 +64,8 @@ class QAYDQASMCompiler:
             )
 
         parsed = parse_openqasm(qasm_code)
-        if not parsed.instructions:
-            raise ValueError('Invalid or empty OpenQASM circuit: zero valid quantum gates detected.')
+        if not parsed.instructions and "OPENQASM" not in qasm_code.upper() and "QREG" not in qasm_code.upper():
+            raise ValueError('Invalid or empty OpenQASM circuit: missing OPENQASM header or quantum gates.')
         if parsed.num_qubits > COMMUNITY_MAX_QUBITS:
             raise ValueError(
                 f"QA(YD+SM) Community Edition supports up to "
