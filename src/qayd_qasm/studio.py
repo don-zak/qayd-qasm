@@ -43,10 +43,10 @@ HTML_UI = """<!DOCTYPE html>
   button:hover { border-color: var(--cyan); color: #fff; }
   .btn-run { background: var(--emerald); color: #040806; font-weight: 700; border-color: var(--emerald); }
   .btn-run:hover { opacity: 0.9; color: #040806; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid { display: grid; grid-template-columns: 1fr 1.55fr; gap: 16px; }
   .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; backdrop-filter: blur(12px); }
   .card-title { font-family: monospace; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; display: flex; justify-content: space-between; }
-  textarea, pre {
+  textarea, pre { white-space: pre;
     width: 100%; height: 260px; background: #020306; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.06);
     border-radius: 8px; padding: 12px; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; line-height: 1.5; resize: vertical; overflow: auto;
   }
@@ -61,7 +61,7 @@ HTML_UI = """<!DOCTYPE html>
 <body>
 <header>
   <div class="logo">QA(YD+SM) <span>QUANTUM STUDIO</span></div>
-  <div id="edition-badge" class="badge">DETECTING RUNTIME...</div>
+  <div style="display:flex; gap:10px; align-items:center;"><a href="mailto:contact@zaxam.net?subject=QA(YD%2BSM)%20Pro%20License" style="background:rgba(251,191,36,0.14); border:1px solid rgba(251,191,36,0.45); color:#fbbf24; padding:5px 12px; border-radius:999px; font-family:monospace; font-size:0.75rem; font-weight:700; text-decoration:none;">&#9733; Go to Pro</a><div id="edition-badge" class="badge">DETECTING RUNTIME...</div></div>
 </header>
 <div class="toolbar" style="border: 1px solid rgba(56,189,248,0.25); padding: 10px; border-radius: 10px; background: rgba(11,16,26,0.95);">
   <input id="ai-prompt" type="text" placeholder="Ask Ollama AI Interpreter (e.g., 6-qubit GHZ with 900ns delay using XY8)..." style="flex:1; min-width:260px; background:#020306; color:#fff; border:1px solid rgba(56,189,248,0.25); padding:8px 12px; border-radius:7px; font-family:monospace; font-size:0.82rem;">
