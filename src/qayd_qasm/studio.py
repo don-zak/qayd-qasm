@@ -63,6 +63,10 @@ HTML_UI = """<!DOCTYPE html>
   <div class="logo">QA(YD+SM) <span>QUANTUM STUDIO</span></div>
   <div id="edition-badge" class="badge">DETECTING RUNTIME...</div>
 </header>
+<div class="toolbar" style="border: 1px solid rgba(56,189,248,0.25); padding: 10px; border-radius: 10px; background: rgba(11,16,26,0.95);">
+  <input id="ai-prompt" type="text" placeholder="Ask Ollama AI Interpreter (e.g., 6-qubit GHZ with 900ns delay using XY8)..." style="flex:1; min-width:260px; background:#020306; color:#fff; border:1px solid rgba(56,189,248,0.25); padding:8px 12px; border-radius:7px; font-family:monospace; font-size:0.82rem;">
+  <button class="btn-run" style="background:var(--cyan);" onclick="runAiPrompt()">&#10024; AI Synthesize &amp; Audit</button>
+</div>
 <div class="toolbar">
   <button onclick="loadPreset('vqe')">Preset: VQE Molecule (4Q)</button>
   <button onclick="loadPreset('ghz')">Preset: GHZ Entangled (6Q)</button>
@@ -126,6 +130,22 @@ function loadPreset(k) {
   if (k === 'noise') document.getElementById('backend').value = 'high_noise_sim';
   if (k === 'pro16' && isPro) document.getElementById('scheme').value = 'UDD';
 }
+async function runAiPrompt() {
+  const prompt = document.getElementById('ai-prompt').value.trim();
+  if (!prompt) return;
+  document.getElementById('qasm-out').textContent = 'AI Interpreter parsing intent via Ollama / Deterministic SDK...';
+  const r = await fetch('/api/ai-prompt', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({prompt: prompt})
+  });
+  const d = await r.json();
+  if (d.qasm) {
+    document.getElementById('qasm-in').value = d.qasm;
+    if (d.intent && d.intent.dd_scheme) document.getElementById('scheme').value = d.intent.dd_scheme;
+    await runAudit();
+    document.getElementById('m-hash').textContent += ' | AI Source: ' + d.source;
+  }
+}
 async function runAudit() {
   const res = await fetch('/api/audit', {
     method: 'POST',
@@ -172,6 +192,16 @@ class StudioHandler(BaseHTTPRequestHandler):
         self.wfile.write(HTML_UI.encode("utf-8"))
 
     def do_POST(self):
+        if self.path == "/api/ai-prompt":
+            length = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(length).decode("utf-8"))
+            from .ai_interpreter import interpret_prompt_to_qasm
+            res = interpret_prompt_to_qasm(body.get("prompt", ""))
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(res).encode("utf-8"))
+            return
         if self.path != "/api/audit": return
         length = int(self.headers.get("Content-Length", 0))
         body = json.loads(self.rfile.read(length).decode("utf-8"))

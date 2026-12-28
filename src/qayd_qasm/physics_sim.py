@@ -823,3 +823,23 @@ def noise_fingerprint(profile, dt_ns=500.0):
         "noise_type": noise_type,
         "T1_T2_ratio": round(ratio, 4),
     }
+
+
+def seven_axis_tomography(parsed_circuit, profile, shielded_qasm: str) -> dict:
+    """7-Approach Quantum & CGT Elemental Compass:
+    6 Spatial Bloch Directions (+Z/-Z Energy, +X/-X Real Phase, +Y/-Y Imag Phase) + 7th Temporal Scale (tau).
+    """
+    di = deep_inspection_v2(parsed_circuit, profile, shielded_qasm)
+    vals = list(di["components"].values())
+    v = [round(float(vals[i]), 4) if i < len(vals) else 0.0 for i in range(7)]
+    return {
+        "axis_1_up_plus_Z_population": v[0],
+        "axis_2_down_minus_Z_ground_bias": v[3],
+        "axis_3_right_plus_X_real_coherence": v[1],
+        "axis_4_left_minus_X_phase_drift": v[2],
+        "axis_5_front_plus_Y_imag_coherence": v[4],
+        "axis_6_back_minus_Y_entanglement_shear": v[5],
+        "axis_7_temporal_scale_tau_continuity": round(1.0 - v[6], 4),
+        "cgt_regime": di["phase"],
+        "critical_transition": di["transition"],
+    }
