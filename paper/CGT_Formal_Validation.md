@@ -1,3 +1,5 @@
+﻿**Preprint DOI (Zenodo):** [10.5281/zenodo.25732980](https://doi.org) | **Version:** 1.0 (2026-12-29)
+
 # Experimental Validation of Constitutive Constraints Theory (CGT) in Quantum Circuit Pipelines
 
 **Companion Formal Validation Paper for `qayd-qasm` (v0.6.0)**
@@ -77,3 +79,4 @@ For `GHZ 7q`, $K = 0.8858$ confirms strong purity preservation while `gain = -1.
 ## 5. Conclusion
 
 The experimental validation confirms that the formal framework of **Constitutive Constraints Theory (CGT)** is logically and mathematically consistent with exact density-matrix outputs from `qayd-qasm` (**6/6 Axioms PASS**, **8/8 Theorems PASS**, **0 FAIL**).
+
