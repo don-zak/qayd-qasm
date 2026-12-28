@@ -43,7 +43,7 @@ def interpret_prompt_to_qasm(prompt: str, model: str = "qwen2.5-coder:latest", o
     try:
         payload = json.dumps({"model": model, "system": SYSTEM_PROMPT, "prompt": prompt, "stream": False}).encode("utf-8")
         req = urllib.request.Request(ollama_url, data=payload, headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=8) as resp:
+        with urllib.request.urlopen(req, timeout=45) as resp:
             raw_json = json.loads(resp.read().decode("utf-8")).get("response", "").strip()
             cleaned = re.sub(r"^```(?:json)?|```$", "", raw_json, flags=re.MULTILINE).strip()
             parsed = json.loads(cleaned)
