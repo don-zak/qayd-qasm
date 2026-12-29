@@ -172,7 +172,7 @@ def simulate_density_matrix_fidelity(parsed: ParsedCircuit, profile: QPUCalibrat
 
 
 
-def get_density_matrix(parsed, profile, shielded_qasm, use_shielded=True):
+def get_density_matrix(parsed, profile, shielded_qasm, use_shielded=True, dd_scheme: str = "XY4"):
     """Return the final density matrix rho for direct verification.
 
     Supports n <= 7 only (exact simulation).
@@ -843,4 +843,5 @@ def seven_axis_tomography(parsed_circuit, profile, shielded_qasm: str) -> dict:
         "cgt_regime": di["phase"],
         "critical_transition": di["transition"],
     }
+
 
