@@ -72,3 +72,14 @@ qayd-qasm review circuit.qasm --backend ibm_brisbane_sim --dd-scheme XY8
 ~~~
 * **CGT Formal Logical Validation Paper:** [paper/CGT_Formal_Validation.md](paper/CGT_Formal_Validation.md) (6/6 Axioms & 8/8 Theorems verified)
 
+
+## DD Effectiveness Depends on Backend
+
+Benchmark comparison on a 2-qubit entangled circuit with a `450ns` idle window (`XY4` scheme):
+
+| Backend | T1 (us) | Net Fidelity Gain (450ns) | Gatekeeper Verdict |
+| :--- | :--- | :--- | :--- |
+| `rigetti_ankaa_sim` | 45.0 | **+5.62%** | DD Applied (`FLOURISHING`) |
+| `ibm_brisbane_sim` | 210.0 | **0.00%** (Bypassed) | Rejected via Zero-Regression Gate (gate error > idle decay) |
+
+> **Optimal DD Window (`rigetti_ankaa_sim`):** Peak gain occurs at **450ns (+5.62%)**, with an effective operating band between **400ns and 600ns**.

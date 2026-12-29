@@ -76,6 +76,7 @@ class QAYDQASMCompiler:
         emitted_lines, idle_windows, _ = schedule_and_shield(parsed, self.profile, dd_scheme=self.dd_scheme)
         shielded_qasm = "\n".join(emitted_lines)
         phys = simulate_density_matrix_fidelity(parsed, self.profile, shielded_qasm, dd_scheme=self.dd_scheme)
+        # Zero-Regression Gate: reject DD intervention if it degrades circuit fidelity
         if idle_windows and phys.shielded_state_fidelity_pct < phys.raw_state_fidelity_pct:
             emitted_lines, idle_windows, _ = schedule_and_shield(parsed, self.profile, dd_scheme="NONE")
             shielded_qasm = "\n".join(emitted_lines)
