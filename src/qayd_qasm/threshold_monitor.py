@@ -1,10 +1,9 @@
 ﻿from __future__ import annotations
-import math
+import math, re
 from dataclasses import dataclass
 from .calibration import QPUCalibrationProfile
 from .parser import parse_openqasm
-from .physics_sim import _apply_1q, _apply_2q, _apply_dephasing_1q, _apply_depolarizing_1q, _apply_depolarizing_2q, _extract_angle, _rot_u
-from .filter_function import compute_phase_variance
+from .physics_sim import _apply_1q, _apply_cx, _apply_cz, _decohere, _depol_1q, _extract_angle, _rot_u
 
 @dataclass
 class QuantumThresholdReport:
@@ -27,6 +26,7 @@ def evaluate_quantum_thresholds(qasm_source: str, profile: QPUCalibrationProfile
     trajectory = []
     breach_step = None
     breach_time = None
+    use_dd = (sequence.upper() != "FREE")
 
     inv_s2 = 1.0 / math.sqrt(2.0)
     GATES_1Q = {
@@ -45,19 +45,17 @@ def evaluate_quantum_thresholds(qasm_source: str, profile: QPUCalibrationProfile
             continue
 
         if op == "delay":
-            m = __import__("re").search(r"delay\[(\d+(?:\.\d+)?)(ns|us)\]", inst.raw)
+            m = re.search(r"delay\[(\d+(?:\.\d+)?)(ns|us)\]", inst.raw)
             dur = float(m.group(1)) * (1000.0 if m.group(2) == "us" else 1.0) if m else 0.0
             q = qs[0]
-            var_phi = compute_phase_variance(dur, profile, sequence)
-            p_deph = min(0.5, 0.5 * (1.0 - math.exp(-0.5 * var_phi)))
-            rho = _apply_dephasing_1q(rho, n, q, p_deph)
+            rho = _decohere(rho, n, q, dur, profile, use_dd)
             clocks[q] += dur
         elif len(qs) == 1:
             q = qs[0]
             u = GATES_1Q.get(op) or (_rot_u(op, _extract_angle(inst.raw)) if op in ("rx", "ry", "rz") else None)
             if u:
                 rho = _apply_1q(rho, n, q, u)
-                rho = _apply_depolarizing_1q(rho, n, q, profile.single_qubit_error)
+                rho = _depol_1q(rho, n, q, profile.single_qubit_error)
             clocks[q] += profile.gate_time_1q_ns
         elif len(qs) >= 2 and op in ("cx", "cz"):
             c_q, t_q = qs[0], qs[1]
@@ -65,11 +63,10 @@ def evaluate_quantum_thresholds(qasm_source: str, profile: QPUCalibrationProfile
             for q in (c_q, t_q):
                 gap = start_t - clocks[q]
                 if gap > 0:
-                    var_phi = compute_phase_variance(gap, profile, sequence)
-                    p_deph = min(0.5, 0.5 * (1.0 - math.exp(-0.5 * var_phi)))
-                    rho = _apply_dephasing_1q(rho, n, q, p_deph)
-            rho = _apply_2q(rho, n, c_q, t_q, op == "cz")
-            rho = _apply_depolarizing_2q(rho, n, c_q, t_q, profile.two_qubit_error)
+                    rho = _decohere(rho, n, q, gap, profile, use_dd)
+            rho = _apply_cz(rho, n, c_q, t_q) if op == "cz" else _apply_cx(rho, n, c_q, t_q)
+            rho = _depol_1q(rho, n, c_q, profile.two_qubit_error * 0.5)
+            rho = _depol_1q(rho, n, t_q, profile.two_qubit_error * 0.5)
             end_t = start_t + profile.gate_time_2q_ns
             clocks[c_q] = clocks[t_q] = end_t
 
