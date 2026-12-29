@@ -84,11 +84,11 @@ def _kraus_1q(rho, n: int, targ: int, ops):
             for j in range(dim): acc[i][j] += t[i][j]
     return acc
 
-def _decohere(rho, n: int, q: int, dt: float, prof: QPUCalibrationProfile, dd: bool):
+def _decohere(rho, n: int, q: int, dt: float, prof: QPUCalibrationProfile, dd: bool | str = False):
     if dt <= 0.0: return rho
     g1 = 1.0 - math.exp(-(dt / 1000.0) / prof.t1_us)
     rho = _kraus_1q(rho, n, q, [[[1+0j, 0j], [0j, math.sqrt(max(0.0, 1-g1))+0j]], [[0j, math.sqrt(max(0.0, g1))+0j], [0j, 0j]]])
-    gp = 1.0 - math.exp(-compute_phase_variance(dt, prof, "XY4" if dd else "FREE"))
+    gp = 1.0 - math.exp(-compute_phase_variance(dt, prof, (dd if isinstance(dd, str) else ("XY4" if dd else "FREE"))))
     return _kraus_1q(rho, n, q, [[[1+0j, 0j], [0j, math.sqrt(max(0.0, 1-gp))+0j]], [[0j, 0j], [0j, math.sqrt(max(0.0, gp))+0j]]])
 
 def _depol_1q(rho, n: int, q: int, p: float):
@@ -96,11 +96,11 @@ def _depol_1q(rho, n: int, q: int, p: float):
     c0, c1 = math.sqrt(max(0.0, 1 - 0.75*p)), math.sqrt(max(0.0, 0.25*p))
     return _kraus_1q(rho, n, q, [[[c0+0j,0j],[0j,c0+0j]], [[0j,c1+0j],[c1+0j,0j]], [[0j,-c1*1j],[c1*1j,0j]], [[c1+0j,0j],[0j,-c1+0j]]])
 
-def simulate_density_matrix_fidelity(parsed: ParsedCircuit, profile: QPUCalibrationProfile, shielded_qasm: str) -> PhysicalFidelityReport:
+def simulate_density_matrix_fidelity(parsed: ParsedCircuit, profile: QPUCalibrationProfile, shielded_qasm: str, dd_scheme: str = "XY4") -> PhysicalFidelityReport:
     n = parsed.num_qubits
     if n > 7:
         from .scheduler import schedule_and_shield
-        _, windows, total_ns = schedule_and_shield(parsed, profile)
+        _, windows, total_ns = schedule_and_shield(parsed, profile, dd_scheme=dd_scheme)
         raw_f = math.exp(-sum(profile.two_qubit_error for i in parsed.instructions if i.is_two_qubit))
         sh_f = min(0.9999, raw_f + sum(w.net_filter_advantage for w in windows))
         return PhysicalFidelityReport(round(raw_f*100, 2), round(sh_f*100, 2), round((sh_f-raw_f)*100, 2), total_ns)
@@ -131,9 +131,9 @@ def simulate_density_matrix_fidelity(parsed: ParsedCircuit, profile: QPUCalibrat
         if not shielded:
             for inst in parsed.instructions:
                 if inst.is_directive: continue
-                dur = profile.gate_time_2q_ns if inst.is_two_qubit else profile.gate_time_1q_ns
+                dm_raw = re.search(r"delay\[(\d+(?:\.\d+)?)(ns|us)\]", inst.raw) if inst.op == "delay" else None; dur = (float(dm_raw.group(1)) * (1000.0 if dm_raw.group(2) == "us" else 1.0)) if dm_raw else (profile.gate_time_2q_ns if inst.is_two_qubit else profile.gate_time_1q_ns)
                 t0 = max(clk[q] for q in inst.qubits)
-                for q in inst.qubits: rho = _decohere(rho, n, q, t0 - clk[q], profile, False)
+                for q in inst.qubits: rho = _decohere(rho, n, q, (t0 - clk[q]) + (dur if inst.op == "delay" else 0.0), profile, False)
                 ideal, rho = step(ideal, inst, False), step(rho, inst, True)
                 for q in inst.qubits: clk[q] = t0 + dur
             end_t = max(clk) if clk else 0.0
@@ -143,18 +143,18 @@ def simulate_density_matrix_fidelity(parsed: ParsedCircuit, profile: QPUCalibrat
         win_ns = 0.0
         for line in shielded_qasm.splitlines():
             s = line.strip()
-            if s.startswith("// [QA(YD+SM)-XY4]"):
+            if s.startswith("// [QA(YD+SM)-"):
                 m = re.search(r"\((\d+)ns,", s); win_ns = float(m.group(1)) if m else 0.0; continue
             if not s or s.startswith(("//", "OPENQASM", "include", "qubit", "bit", "barrier", "measure")): continue
             dm = re.match(r"^delay\[(\d+)ns\]\s+\w+\[(\d+)\];$", s)
             if dm:
                 dt, qi = float(dm.group(1)), int(dm.group(2))
-                rho = _decohere(rho, n, qi, win_ns * (dt / max(1.0, win_ns - 4.0*profile.gate_time_1q_ns)), profile, True)
+                rho = _decohere(rho, n, qi, win_ns * (dt / max(1.0, win_ns - 4.0*profile.gate_time_1q_ns)), profile, dd_scheme)
                 clk[qi] += dt; continue
             il = parse_openqasm(f"qubit[{n}] {parsed.reg_name};\n{s}").instructions
             if not il: continue
             inst = il[0]
-            dur = profile.gate_time_2q_ns if inst.is_two_qubit else profile.gate_time_1q_ns
+            dm_raw = re.search(r"delay\[(\d+(?:\.\d+)?)(ns|us)\]", inst.raw) if inst.op == "delay" else None; dur = (float(dm_raw.group(1)) * (1000.0 if dm_raw.group(2) == "us" else 1.0)) if dm_raw else (profile.gate_time_2q_ns if inst.is_two_qubit else profile.gate_time_1q_ns)
             t0 = max(clk[q] for q in inst.qubits)
             for q in inst.qubits:
                 if t0 > clk[q]: rho = _decohere(rho, n, q, t0 - clk[q], profile, False)
@@ -229,7 +229,7 @@ def get_density_matrix(parsed, profile, shielded_qasm, use_shielded=True):
             for inst in parsed.instructions:
                 if inst.is_directive:
                     continue
-                dur = profile.gate_time_2q_ns if inst.is_two_qubit else profile.gate_time_1q_ns
+                dm_raw = re.search(r"delay\[(\d+(?:\.\d+)?)(ns|us)\]", inst.raw) if inst.op == "delay" else None; dur = (float(dm_raw.group(1)) * (1000.0 if dm_raw.group(2) == "us" else 1.0)) if dm_raw else (profile.gate_time_2q_ns if inst.is_two_qubit else profile.gate_time_1q_ns)
                 t0 = max(clk[q] for q in inst.qubits)
                 for q in inst.qubits:
                     rho = _decohere(rho, n, q, t0 - clk[q], profile, False)
@@ -244,7 +244,7 @@ def get_density_matrix(parsed, profile, shielded_qasm, use_shielded=True):
         win_ns = 0.0
         for line in shielded_qasm.splitlines():
             s = line.strip()
-            if s.startswith("// [QA(YD+SM)-XY4]"):
+            if s.startswith("// [QA(YD+SM)-"):
                 m = re.search(r"\((\d+)ns,", s)
                 win_ns = float(m.group(1)) if m else 0.0
                 continue
@@ -253,14 +253,14 @@ def get_density_matrix(parsed, profile, shielded_qasm, use_shielded=True):
             dm = re.match(r"^delay\[(\d+)ns\]\s+\w+\[(\d+)\];$", s)
             if dm:
                 dt, qi = float(dm.group(1)), int(dm.group(2))
-                rho = _decohere(rho, n, qi, win_ns * (dt / max(1.0, win_ns - 4.0 * profile.gate_time_1q_ns)), profile, True)
+                rho = _decohere(rho, n, qi, win_ns * (dt / max(1.0, win_ns - 4.0 * profile.gate_time_1q_ns)), profile, dd_scheme)
                 clk[qi] += dt
                 continue
             il = parse_openqasm(f"qubit[{n}] {parsed.reg_name};\n{s}").instructions
             if not il:
                 continue
             inst = il[0]
-            dur = profile.gate_time_2q_ns if inst.is_two_qubit else profile.gate_time_1q_ns
+            dm_raw = re.search(r"delay\[(\d+(?:\.\d+)?)(ns|us)\]", inst.raw) if inst.op == "delay" else None; dur = (float(dm_raw.group(1)) * (1000.0 if dm_raw.group(2) == "us" else 1.0)) if dm_raw else (profile.gate_time_2q_ns if inst.is_two_qubit else profile.gate_time_1q_ns)
             t0 = max(clk[q] for q in inst.qubits)
             for q in inst.qubits:
                 if t0 > clk[q]:
@@ -529,7 +529,7 @@ def get_density_matrix_v2(parsed, profile, shielded_qasm, use_shielded=True, use
     for inst in parsed.instructions:
         if inst.is_directive:
             continue
-        dur = profile.gate_time_2q_ns if inst.is_two_qubit else profile.gate_time_1q_ns
+        dm_raw = re.search(r"delay\[(\d+(?:\.\d+)?)(ns|us)\]", inst.raw) if inst.op == "delay" else None; dur = (float(dm_raw.group(1)) * (1000.0 if dm_raw.group(2) == "us" else 1.0)) if dm_raw else (profile.gate_time_2q_ns if inst.is_two_qubit else profile.gate_time_1q_ns)
         start_t = max(clocks[q] for q in inst.qubits)
         for q in inst.qubits:
             rho = _decohere(rho, n, q, start_t - clocks[q], profile, False)
@@ -644,7 +644,7 @@ def compute_B(parsed, profile, shielded_qasm):
     D = 1.0 - H
 
     from .scheduler import schedule_and_shield
-    _, windows, total_ns = schedule_and_shield(parsed, profile)
+    _, windows, total_ns = schedule_and_shield(parsed, profile, dd_scheme=dd_scheme)
     L = 1.0 * (total_ns / 1000.0) * 1.0 * 1.0 * 1.0
 
     R = 1.0
@@ -744,7 +744,7 @@ def deep_inspection_v2(parsed, profile, shielded_qasm, threshold_K=0.55):
     C_x = len(parsed.instructions) / max(1, n)
     C_max = 10.0
     from .scheduler import schedule_and_shield
-    _, windows, total_ns = schedule_and_shield(parsed, profile)
+    _, windows, total_ns = schedule_and_shield(parsed, profile, dd_scheme=dd_scheme)
     G = len(windows) / max(1, len(parsed.instructions))
     L = 1.0 * (total_ns / 1000.0) * 1.0 * 1.0 * 1.0
     L_max = 5.0
@@ -843,3 +843,4 @@ def seven_axis_tomography(parsed_circuit, profile, shielded_qasm: str) -> dict:
         "cgt_regime": di["phase"],
         "critical_transition": di["transition"],
     }
+
