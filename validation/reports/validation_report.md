@@ -1,7 +1,7 @@
-# QA(YD+SM) Validation Report
+﻿# QA(YD+SM) Validation Report
 
-**Date:** 2026-12-25 21:35:28
-**Version:** v0.6.0
+**Date:** 2026-12-29 01:49:59
+**Version:** v0.5.1
 
 ## 1. Internal Validation
 

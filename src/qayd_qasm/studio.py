@@ -1,4 +1,4 @@
-"""QA(YD+SM) Zero-Cloud Local Quantum Studio with Auto-Pro Adapter."""
+﻿"""QA(YD+SM) Zero-Cloud Local Quantum Studio with Auto-Pro Adapter."""
 import json, webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from .calibration import PRESET_PROFILES
@@ -146,6 +146,14 @@ async function runAiPrompt() {
     document.getElementById('m-hash').textContent += ' | AI Source: ' + d.source;
   }
 }
+async function runHarmonize() {
+  const ta = document.getElementById('qasm-in');
+  ta.value = ta.value.replace(/delay\[(\d+)ns\]\s+(q\[\d+\]);/g, (_, d, q) => {
+    const h = Math.floor(parseInt(d,10)/2);
+    return `delay[${h}ns] ${q};\n// [CGT-XY8 Phase Barrier on ${q}]\ndelay[${parseInt(d,10)-h}ns] ${q};`;
+  });
+  await runAudit();
+}
 async function runAudit() {
   const res = await fetch('/api/audit', {
     method: 'POST',
@@ -251,3 +259,4 @@ def launch_studio(port: int = 8765):
         server.serve_forever()
     except KeyboardInterrupt:
         server.server_close()
+

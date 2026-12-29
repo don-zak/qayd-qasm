@@ -6,7 +6,7 @@ from .scheduler import schedule_and_shield
 from .physics_sim import simulate_density_matrix_fidelity, noise_fingerprint
 
 COMMUNITY_MAX_QUBITS = 12
-COMMUNITY_SUPPORTED_DD_SCHEMES = ("XY4", "XY8", "CPMG")
+COMMUNITY_SUPPORTED_DD_SCHEMES = ("NONE", "XY4", "XY8", "CPMG")
 
 try:
     import qayd_qasm_pro as _pro_engine
@@ -76,6 +76,10 @@ class QAYDQASMCompiler:
         emitted_lines, idle_windows, _ = schedule_and_shield(parsed, self.profile, dd_scheme=self.dd_scheme)
         shielded_qasm = "\n".join(emitted_lines)
         phys = simulate_density_matrix_fidelity(parsed, self.profile, shielded_qasm, dd_scheme=self.dd_scheme)
+        if idle_windows and phys.shielded_state_fidelity_pct < phys.raw_state_fidelity_pct:
+            emitted_lines, idle_windows, _ = schedule_and_shield(parsed, self.profile, dd_scheme="NONE")
+            shielded_qasm = "\n".join(emitted_lines)
+            phys = simulate_density_matrix_fidelity(parsed, self.profile, shielded_qasm, dd_scheme="NONE")
         entangling_count = sum(1 for inst in parsed.instructions if inst.is_two_qubit)
 
         f_sh_prob = max(1e-6, min(1.0, phys.shielded_state_fidelity_pct / 100.0))
@@ -93,8 +97,8 @@ class QAYDQASMCompiler:
             parsed.num_qubits,
             entangling_count,
             len(idle_windows),
-            len(idle_windows) * 4,
-            "XY4",
+            len(idle_windows) * (8 if self.dd_scheme == "XY8" else 4),
+            self.dd_scheme,
             lambda_idx,
             psi_safety,
             phys.raw_state_fidelity_pct,

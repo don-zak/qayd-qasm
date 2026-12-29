@@ -149,7 +149,7 @@ def simulate_density_matrix_fidelity(parsed: ParsedCircuit, profile: QPUCalibrat
             dm = re.match(r"^delay\[(\d+)ns\]\s+\w+\[(\d+)\];$", s)
             if dm:
                 dt, qi = float(dm.group(1)), int(dm.group(2))
-                rho = _decohere(rho, n, qi, win_ns * (dt / max(1.0, win_ns - 4.0*profile.gate_time_1q_ns)), profile, dd_scheme)
+                eff_dd = dd_scheme if win_ns > 0 else "FREE"; rho = _decohere(rho, n, qi, dt, profile, eff_dd)
                 clk[qi] += dt; continue
             il = parse_openqasm(f"qubit[{n}] {parsed.reg_name};\n{s}").instructions
             if not il: continue
@@ -551,7 +551,7 @@ def get_density_matrix_v2(parsed, profile, shielded_qasm, use_shielded=True, use
 
 
 
-def compute_D(parsed, profile, shielded_qasm):
+def compute_D(parsed, profile, shielded_qasm, dd_scheme: str = "XY4"):
     """Compute D (Distortion) = max(0, (C_x - (H + eta)) / C_x).
 
     where:
@@ -571,7 +571,7 @@ def compute_D(parsed, profile, shielded_qasm):
     C_x = n_gates / max(1, n)
 
     # Harmony: H = psi (shielded fidelity)
-    r = simulate_density_matrix_fidelity(parsed, profile, shielded_qasm)
+    r = simulate_density_matrix_fidelity(parsed, profile, shielded_qasm, dd_scheme=dd_scheme)
     H = r.shielded_state_fidelity_pct / 100.0
 
     # Regulation margin
@@ -639,7 +639,7 @@ def compute_B(parsed, profile, shielded_qasm, dd_scheme: str = "XY4"):
     K = k_result["K"]
 
     # Get fidelity and duration from simulate_density_matrix_fidelity
-    r = simulate_density_matrix_fidelity(parsed, profile, shielded_qasm)
+    r = simulate_density_matrix_fidelity(parsed, profile, shielded_qasm, dd_scheme=dd_scheme)
     H = r.shielded_state_fidelity_pct / 100.0
     D = 1.0 - H
 
@@ -738,7 +738,7 @@ def deep_inspection_v2(parsed, profile, shielded_qasm, threshold_K=0.55, dd_sche
     K = float(np.real(np.trace(rho_dd_np @ rho_dd_np) / np.trace(rho_ideal_np @ rho_ideal_np)))
     transition = K < threshold_K
 
-    r = simulate_density_matrix_fidelity(parsed, profile, shielded_qasm)
+    r = simulate_density_matrix_fidelity(parsed, profile, shielded_qasm, dd_scheme=dd_scheme)
     H = r.shielded_state_fidelity_pct / 100.0
     D = 1.0 - H
     C_x = len(parsed.instructions) / max(1, n)
