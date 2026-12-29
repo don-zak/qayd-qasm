@@ -11,7 +11,7 @@ DEPHASING_PROFILE = replace(
     t2_us=3.0,
     single_qubit_error=0.0004,
     two_qubit_error=0.015,
-    noise_psd_amp_hz=1.5e8,
+    noise_psd_amp_hz=2.5e6,
 )
 
 def test_threshold_monitor_detects_purity_and_coherence_decay():
@@ -38,4 +38,5 @@ cx q[0], q[1];"""
     emitted, windows, _ = schedule_and_shield(parsed, DEPHASING_PROFILE, dd_scheme="XY8")
     assert len(windows) >= 1
     assert any("QA(YD+SM)-XY8" in line for line in emitted)
+
 
