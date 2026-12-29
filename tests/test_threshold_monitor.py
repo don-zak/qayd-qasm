@@ -1,18 +1,17 @@
-﻿from qayd_qasm.calibration import QPUCalibrationProfile
+﻿from dataclasses import replace
+from qayd_qasm.calibration import PRESET_PROFILES
 from qayd_qasm.threshold_monitor import evaluate_quantum_thresholds
 from qayd_qasm.parser import parse_openqasm
 from qayd_qasm.scheduler import schedule_and_shield
 
-NOISY_PROFILE = QPUCalibrationProfile(
+NOISY_PROFILE = replace(
+    PRESET_PROFILES["ibm_brisbane_sim"],
     backend_name="noisy_stress_sim",
     t1_us=5.0,
     t2_us=2.0,
     single_qubit_error=0.02,
     two_qubit_error=0.08,
-    readout_error=0.04,
-    gate_time_1q_ns=40.0,
-    gate_time_2q_ns=350.0,
-    noise_psd_amp_hz=5e5
+    noise_psd_amp_hz=5e5,
 )
 
 def test_threshold_monitor_detects_purity_and_coherence_decay():
