@@ -13,4 +13,4 @@ cx q[0], q[1];"""
     compiler = QAYDQASMCompiler(profile=profile, dd_scheme="XY4")
     report = compiler.compile(qasm)
     assert "[QA(YD+SM)-" not in report.shielded_qasm
-    assert report.shielded_state_fidelity_pct >= report.raw_state_fidelity_pct
+    assert report.shielded_fidelity_pct >= report.raw_fidelity_pct
