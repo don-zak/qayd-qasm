@@ -50,7 +50,7 @@ def parse_openqasm(qasm_code: str) -> ParsedCircuit:
         op_match = re.match(r"^([a-zA-Z_][a-zA-Z0-9_]*(?:\([^)]*\)|\[[^\]]*\])?)\s+(.+);$", line)
         if op_match:
             op_full = op_match.group(1)
-            op_name = op_full.split("(")[0].lower()
+            op_name = re.split(r"[\(\[]", op_full)[0].lower()
             args_str = op_match.group(2)
 
             # التعامل مع القياس (measure q[0] -> c[0];)
@@ -70,3 +70,4 @@ def parse_openqasm(qasm_code: str) -> ParsedCircuit:
         num_qubits = (max(all_q) + 1) if all_q else 1
 
     return ParsedCircuit(header_lines, num_qubits, reg_name, instructions)
+
