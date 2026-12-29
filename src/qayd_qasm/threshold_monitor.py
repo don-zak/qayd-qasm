@@ -17,7 +17,22 @@ class QuantumThresholdReport:
 
 def evaluate_quantum_thresholds(qasm_source: str, profile: QPUCalibrationProfile, sequence: str = "FREE", purity_threshold: float = 0.55) -> QuantumThresholdReport:
     parsed = parse_openqasm(qasm_source)
-    n = min(parsed.num_qubits, 7)
+    if parsed.num_qubits > 7:
+        from .physics_sim import _simulate_with_mps
+        mps_fid = _simulate_with_mps(parsed, profile, qasm_source)
+        est_purity = round(max(0.0, min(1.0, (mps_fid / 100.0) ** 2)), 6)
+        est_coh = round(max(0.0, min(1.0, mps_fid / 100.0)), 6)
+        breach = est_purity < purity_threshold
+        return QuantumThresholdReport(
+            state_purity_tr_rho2=est_purity,
+            l1_coherence=est_coh,
+            linear_entropy=round(1.0 - est_purity, 6),
+            breach_detected=breach,
+            breach_step=len(parsed.instructions) if breach else None,
+            breach_time_ns=round(len(parsed.instructions) * profile.gate_time_2q_ns, 1) if breach else None,
+            trajectory=[{"step": len(parsed.instructions), "op": "mps_tensor_eval", "qubits": parsed.num_qubits, "purity": est_purity}]
+        )
+    n = parsed.num_qubits
     dim = 1 << n
     rho = [[0j] * dim for _ in range(dim)]
     rho[0][0] = 1.0 + 0j
@@ -89,3 +104,4 @@ def evaluate_quantum_thresholds(qasm_source: str, profile: QPUCalibrationProfile
         breach_time_ns=breach_time,
         trajectory=trajectory
     )
+

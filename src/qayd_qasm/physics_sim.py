@@ -707,7 +707,7 @@ def deep_inspection(parsed, profile, shielded_qasm, threshold_K=0.55):
     }
 
 
-def deep_inspection_v2(parsed, profile, shielded_qasm, threshold_K=0.55):
+def deep_inspection_v2(parsed, profile, shielded_qasm, threshold_K=0.55, dd_scheme: str = "XY4"):
     """Deep inspection v2: 7 dimensions (merged phi1/phi8).
 
     Dimensions:
@@ -843,5 +843,6 @@ def seven_axis_tomography(parsed_circuit, profile, shielded_qasm: str) -> dict:
         "cgt_regime": di["phase"],
         "critical_transition": di["transition"],
     }
+
 
 

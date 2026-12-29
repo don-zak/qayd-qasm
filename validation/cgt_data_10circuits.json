@@ -1,0 +1,103 @@
+{
+  "weights": [
+    0.1727,
+    0.1743,
+    0.1727,
+    0.0839,
+    0.1121,
+    0.1729,
+    0.1115
+  ],
+  "circuits": [
+    {
+      "circuit_name": "bell_2q",
+      "qubits": 2,
+      "raw_fidelity_pct": 99.4,
+      "shielded_fidelity_pct": 99.4,
+      "S_dyn": 0.7673,
+      "K": 0.9881,
+      "phase": "STABILITY"
+    },
+    {
+      "circuit_name": "ghz_3q",
+      "qubits": 3,
+      "raw_fidelity_pct": 98.71,
+      "shielded_fidelity_pct": 98.71,
+      "S_dyn": 0.7646,
+      "K": 0.9744,
+      "phase": "STABILITY"
+    },
+    {
+      "circuit_name": "ghz_4q_idle",
+      "qubits": 4,
+      "raw_fidelity_pct": 97.27,
+      "shielded_fidelity_pct": 97.01,
+      "S_dyn": 0.8048,
+      "K": 0.9413,
+      "phase": "FLOURISHING"
+    },
+    {
+      "circuit_name": "ghz_5q",
+      "qubits": 5,
+      "raw_fidelity_pct": 97.11,
+      "shielded_fidelity_pct": 96.65,
+      "S_dyn": 0.7954,
+      "K": 0.9342,
+      "phase": "STABILITY"
+    },
+    {
+      "circuit_name": "ghz_6q",
+      "qubits": 6,
+      "raw_fidelity_pct": 96.21,
+      "shielded_fidelity_pct": 95.43,
+      "S_dyn": 0.7976,
+      "K": 0.911,
+      "phase": "STABILITY"
+    },
+    {
+      "circuit_name": "ghz_7q",
+      "qubits": 7,
+      "raw_fidelity_pct": 95.26,
+      "shielded_fidelity_pct": 94.1,
+      "S_dyn": 0.7955,
+      "K": 0.8858,
+      "phase": "STABILITY"
+    },
+    {
+      "circuit_name": "qpe_7q_idle",
+      "qubits": 7,
+      "raw_fidelity_pct": 96.89,
+      "shielded_fidelity_pct": 96.39,
+      "S_dyn": 0.8059,
+      "K": 0.9293,
+      "phase": "FLOURISHING"
+    },
+    {
+      "circuit_name": "qft_3q",
+      "qubits": 3,
+      "raw_fidelity_pct": 99.09,
+      "shielded_fidelity_pct": 99.09,
+      "S_dyn": 0.7657,
+      "K": 0.9818,
+      "phase": "STABILITY"
+    },
+    {
+      "circuit_name": "vqe_4q",
+      "qubits": 4,
+      "raw_fidelity_pct": 98.61,
+      "shielded_fidelity_pct": 98.41,
+      "S_dyn": 0.7876,
+      "K": 0.9685,
+      "phase": "STABILITY"
+    },
+    {
+      "circuit_name": "noisy_long_delay",
+      "qubits": 3,
+      "raw_fidelity_pct": 93.64,
+      "shielded_fidelity_pct": 87.6,
+      "S_dyn": 1.1143,
+      "K": 0.7712,
+      "phase": "FLOURISHING"
+    }
+  ]
+}
