@@ -39,13 +39,7 @@ def schedule_and_shield(parsed: ParsedCircuit, profile: QPUCalibrationProfile, d
     idle_windows: list[IdleWindow] = []
 
     for inst in parsed.instructions:
-        if not inst.qubits:
-            emitted_lines.append(inst.raw)
-            continue
-
-        if inst.is_directive:
-            sync_time = max(qubit_clocks[q] for q in inst.qubits)
-            if inst.op == "delay" and len(inst.qubits) == 1:
+        if inst.op == "delay" and len(inst.qubits) == 1:
             q = inst.qubits[0]
             m = __import__("re").search(r"delay\[(\d+(?:\.\d+)?)(ns|us)\]", inst.raw)
             dur = float(m.group(1)) * (1000.0 if m.group(2) == "us" else 1.0) if m else 0.0
@@ -61,7 +55,13 @@ def schedule_and_shield(parsed: ParsedCircuit, profile: QPUCalibrationProfile, d
             emitted_lines.append(inst.raw)
             qubit_clocks[q] += dur
             continue
-        for q in inst.qubits:
+        if not inst.qubits:
+            emitted_lines.append(inst.raw)
+            continue
+
+        if inst.is_directive:
+            sync_time = max(qubit_clocks[q] for q in inst.qubits)
+            for q in inst.qubits:
                 gap = sync_time - qubit_clocks[q]
                 beneficial, adv = is_dd_physically_beneficial(gap, profile)
                 if beneficial and inst.op == "barrier":
@@ -76,22 +76,6 @@ def schedule_and_shield(parsed: ParsedCircuit, profile: QPUCalibrationProfile, d
         gate_dur = profile.gate_time_2q_ns if inst.is_two_qubit else profile.gate_time_1q_ns
         start_t = max(qubit_clocks[q] for q in inst.qubits)
 
-        if inst.op == "delay" and len(inst.qubits) == 1:
-            q = inst.qubits[0]
-            m = __import__("re").search(r"delay\[(\d+(?:\.\d+)?)(ns|us)\]", inst.raw)
-            dur = float(m.group(1)) * (1000.0 if m.group(2) == "us" else 1.0) if m else 0.0
-            beneficial, adv = is_dd_physically_beneficial(dur, profile, dd_scheme)
-            if beneficial:
-                synth = synthesize_xy8_sequence if dd_scheme.upper() == "XY8" else (synthesize_cpmg_sequence if dd_scheme.upper() == "CPMG" else synthesize_xy4_sequence)
-                dd_ops = synth(parsed.reg_name, q, dur, profile.gate_time_1q_ns, adv)
-                if dd_ops:
-                    emitted_lines.extend(dd_ops)
-                    idle_windows.append(IdleWindow(q, qubit_clocks[q], qubit_clocks[q] + dur, dur, adv))
-                    qubit_clocks[q] += dur
-                    continue
-            emitted_lines.append(inst.raw)
-            qubit_clocks[q] += dur
-            continue
         for q in inst.qubits:
             idle_gap = start_t - qubit_clocks[q]
             beneficial, adv = is_dd_physically_beneficial(idle_gap, profile)
@@ -103,22 +87,6 @@ def schedule_and_shield(parsed: ParsedCircuit, profile: QPUCalibrationProfile, d
 
         emitted_lines.append(inst.raw)
         end_t = start_t + gate_dur
-        if inst.op == "delay" and len(inst.qubits) == 1:
-            q = inst.qubits[0]
-            m = __import__("re").search(r"delay\[(\d+(?:\.\d+)?)(ns|us)\]", inst.raw)
-            dur = float(m.group(1)) * (1000.0 if m.group(2) == "us" else 1.0) if m else 0.0
-            beneficial, adv = is_dd_physically_beneficial(dur, profile, dd_scheme)
-            if beneficial:
-                synth = synthesize_xy8_sequence if dd_scheme.upper() == "XY8" else (synthesize_cpmg_sequence if dd_scheme.upper() == "CPMG" else synthesize_xy4_sequence)
-                dd_ops = synth(parsed.reg_name, q, dur, profile.gate_time_1q_ns, adv)
-                if dd_ops:
-                    emitted_lines.extend(dd_ops)
-                    idle_windows.append(IdleWindow(q, qubit_clocks[q], qubit_clocks[q] + dur, dur, adv))
-                    qubit_clocks[q] += dur
-                    continue
-            emitted_lines.append(inst.raw)
-            qubit_clocks[q] += dur
-            continue
         for q in inst.qubits:
             qubit_clocks[q] = end_t
 
