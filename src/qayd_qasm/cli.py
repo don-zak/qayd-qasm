@@ -20,7 +20,7 @@ def main() -> int:
     parser.add_argument("input_file", nargs="?", help="Path to input .qasm file")
     parser.add_argument("-o", "--output", help="Path to write shielded .qasm file")
     parser.add_argument("-b", "--backend", default="ibm_brisbane_sim", choices=list(PRESET_PROFILES.keys()))
-    parser.add_argument("--dd-scheme", default="XY4", choices=["XY4", "XY8", "CPMG", "UDD"], help="Dynamical decoupling sequence")
+    parser.add_argument("--dd-scheme", default="XY4", choices=["none", "XY4", "XY8", "CPMG", "UDD"], help="Dynamical decoupling sequence")
     parser.add_argument("--calibration-source", default="builtin", choices=["builtin", "snapshot"], help="Calibration source")
     parser.add_argument("--snapshot-path", help="Path to calibration snapshot JSON (required if --calibration-source snapshot)")
     parser.add_argument("--certificate", help="Path to write SHA3-256 admission certificate JSON")

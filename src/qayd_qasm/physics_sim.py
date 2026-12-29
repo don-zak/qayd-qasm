@@ -619,7 +619,7 @@ def compute_Y(parsed, profile, shielded_qasm):
     }
 
 
-def compute_B(parsed, profile, shielded_qasm):
+def compute_B(parsed, profile, shielded_qasm, dd_scheme: str = "XY4"):
     """Compute B (Flourishing) = rho * L.
 
     where:
