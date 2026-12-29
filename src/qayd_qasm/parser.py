@@ -1,4 +1,4 @@
-import re
+﻿import re
 from dataclasses import dataclass
 
 @dataclass
@@ -47,7 +47,7 @@ def parse_openqasm(qasm_code: str) -> ParsedCircuit:
             continue
 
         # استخراج اسم العملية والكيوبتات المستهدفة
-        op_match = re.match(r"^([a-zA-Z_][a-zA-Z0-9_]*(?:\([^)]*\))?)\s+(.+);$", line)
+        op_match = re.match(r"^([a-zA-Z_][a-zA-Z0-9_]*(?:\([^)]*\)|\[[^\]]*\])?)\s+(.+);$", line)
         if op_match:
             op_full = op_match.group(1)
             op_name = op_full.split("(")[0].lower()
