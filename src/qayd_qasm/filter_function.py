@@ -1,4 +1,4 @@
-import math
+﻿import math
 from .calibration import QPUCalibrationProfile
 
 def compute_phase_variance(duration_ns: float, profile: QPUCalibrationProfile, sequence: str = "FREE") -> float:
@@ -30,7 +30,7 @@ def compute_phase_variance(duration_ns: float, profile: QPUCalibrationProfile, s
         elif seq_upper == "CPMG":
             f_sq = 16.0 * (math.sin(w * tau / 8.0) ** 4)
         elif seq_upper == "UDD":
-            # Ø¯Ø§Ù„Ø© Ø§Ù„Ù…Ø±Ø´Ø­ Ù„ØªØ³Ù„Ø³Ù„ Uhrig ØºÙŠØ± Ø§Ù„Ù…ØªØ³Ø§ÙˆÙŠ (N=4 pulses)
+            # Filter function for non-equidistant Uhrig DD sequence (N=4 pulses)
             t_k = [math.sin(math.pi * k / 10.0) ** 2 for k in range(1, 5)]
             re_f = 1.0 + ((-1) ** 4) * math.cos(w * tau) + sum(2.0 * ((-1) ** k) * math.cos(w * tau * t_k[k - 1]) for k in range(1, 5))
             im_f = ((-1) ** 4) * math.sin(w * tau) + sum(2.0 * ((-1) ** k) * math.sin(w * tau * t_k[k - 1]) for k in range(1, 5))
@@ -52,3 +52,4 @@ def is_dd_physically_beneficial(idle_duration_ns: float, profile: QPUCalibration
     gate_infidelity_cost = 1.0 - ((1.0 - profile.single_qubit_error) ** 4)
     net_advantage = coherence_gain - gate_infidelity_cost
     return (net_advantage > 0.0), round(net_advantage, 6)
+

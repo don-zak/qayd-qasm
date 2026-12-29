@@ -12,7 +12,7 @@ class IdleWindow:
     net_filter_advantage: float
 
 def synthesize_xy4_sequence(reg_name: str, qubit: int, idle_duration_ns: float, gate_1q_ns: float, advantage: float) -> list[str]:
-    """ÙŠÙˆÙ„Ù‘Ø¯ ØªØ³Ù„Ø³Ù„ XY4 Ù…ØªÙ†Ø§Ø¸Ø± (tau/2 - X - tau - Y - tau - X - tau - Y - tau/2) Ù…Ø¹ ØªØ¹Ù„ÙŠÙ…Ø§Øª delay ØµØ±ÙŠØ­Ø©"""
+    """Synthesize symmetric dynamical decoupling sequence with explicit delays."""
     free_delay = idle_duration_ns - (4.0 * gate_1q_ns)
     if free_delay < 20.0:
         return []
@@ -33,7 +33,7 @@ def synthesize_xy4_sequence(reg_name: str, qubit: int, idle_duration_ns: float, 
     ]
 
 def schedule_and_shield(parsed: ParsedCircuit, profile: QPUCalibrationProfile, dd_scheme: str = "XY4") -> tuple[list[str], list[IdleWindow], float]:
-    """ÙŠØ¬Ø¯ÙˆÙ„ Ø§Ù„Ø¯Ø§Ø¦Ø±Ø© Ø²Ù…Ù†ÙŠØ§Ù‹ (ASAP) ÙˆÙŠØ­Ù‚Ù† XY4 ÙÙ‚Ø· ÙÙŠ Ù†ÙˆØ§ÙØ° Ø§Ù„Ø®Ù…ÙˆÙ„ Ø§Ù„ØªÙŠ ØªØ¬ØªØ§Ø² Ø§Ø®ØªØ¨Ø§Ø± Ø¯Ø§Ù„Ø© Ø§Ù„Ù…Ø±Ø´Ø­"""
+    """Schedule circuit ASAP and inject DD sequences in verified idle windows."""
     qubit_clocks = [0.0] * parsed.num_qubits
     emitted_lines = list(parsed.header_lines)
     idle_windows: list[IdleWindow] = []
@@ -94,7 +94,7 @@ def schedule_and_shield(parsed: ParsedCircuit, profile: QPUCalibrationProfile, d
     return emitted_lines, idle_windows, total_circuit_time_ns
 
 def synthesize_xy8_sequence(reg_name: str, qubit: int, idle_duration_ns: float, gate_1q_ns: float, advantage: float) -> list[str]:
-    """Generate XY8 sequence (8 pulses: X-Y-X-Y-Y-X-Y-X) with explicit delays."""
+    """Synthesize symmetric dynamical decoupling sequence with explicit delays."""
     free_delay = idle_duration_ns - (8.0 * gate_1q_ns)
     if free_delay < 20.0:
         return []
@@ -124,7 +124,7 @@ def synthesize_xy8_sequence(reg_name: str, qubit: int, idle_duration_ns: float, 
 
 
 def synthesize_cpmg_sequence(reg_name: str, qubit: int, idle_duration_ns: float, gate_1q_ns: float, advantage: float) -> list[str]:
-    """Generate CPMG sequence (4 pulses: X-X-X-X) with explicit delays."""
+    """Synthesize symmetric dynamical decoupling sequence with explicit delays."""
     free_delay = idle_duration_ns - (4.0 * gate_1q_ns)
     if free_delay < 20.0:
         return []
@@ -143,5 +143,6 @@ def synthesize_cpmg_sequence(reg_name: str, qubit: int, idle_duration_ns: float,
         f"x {q_ref};",
         f"delay[{d_edge}ns] {q_ref};",
     ]
+
 
 
