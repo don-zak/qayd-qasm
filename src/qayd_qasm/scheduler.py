@@ -32,6 +32,27 @@ def synthesize_xy4_sequence(reg_name: str, qubit: int, idle_duration_ns: float, 
         f"delay[{d_edge}ns] {q_ref};",
     ]
 
+
+def synthesize_xy8_sequence(reg_name: str, qubit: int, idle_duration_ns: float, gate_1q_ns: float, advantage: float) -> list[str]:
+    free_delay = idle_duration_ns - (8.0 * gate_1q_ns)
+    if free_delay < 40.0:
+        return synthesize_xy4_sequence(reg_name, qubit, idle_duration_ns, gate_1q_ns, advantage)
+    q_ref = f'{reg_name}[{qubit}]'
+    d_edge = max(1, round(free_delay / 16.0))
+    d_mid = max(1, round(free_delay / 8.0))
+    return [
+        f'// [QA(YD+SM)-XY8] Verified Idle Window on {q_ref} ({round(idle_duration_ns)}ns, net_gain={advantage})',
+        f'delay[{d_edge}ns] {q_ref};', f'x {q_ref};', f'delay[{d_mid}ns] {q_ref};', f'y {q_ref};',
+        f'delay[{d_mid}ns] {q_ref};', f'x {q_ref};', f'delay[{d_mid}ns] {q_ref};', f'y {q_ref};',
+        f'delay[{d_mid}ns] {q_ref};', f'y {q_ref};', f'delay[{d_mid}ns] {q_ref};', f'x {q_ref};',
+        f'delay[{d_mid}ns] {q_ref};', f'y {q_ref};', f'delay[{d_mid}ns] {q_ref};', f'x {q_ref};',
+        f'delay[{d_edge}ns] {q_ref};',
+    ]
+
+def synthesize_cpmg_sequence(reg_name: str, qubit: int, idle_duration_ns: float, gate_1q_ns: float, advantage: float) -> list[str]:
+    seq = synthesize_xy4_sequence(reg_name, qubit, idle_duration_ns, gate_1q_ns, advantage)
+    return [line.replace('XY4', 'CPMG').replace('y ', 'x ') for line in seq]
+
 def schedule_and_shield(parsed: ParsedCircuit, profile: QPUCalibrationProfile, dd_scheme: str = "XY4") -> tuple[list[str], list[IdleWindow], float]:
     """Schedule circuit ASAP and inject DD sequences in verified idle windows."""
     qubit_clocks = [0.0] * parsed.num_qubits
