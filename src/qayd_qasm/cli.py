@@ -86,6 +86,13 @@ def main() -> int:
         routes = spectral_routing(win_p, profile)
         print(f"\n[Spectral Prism] {prism_summary(routes)}")
 
+    if args.deep:
+        tm = evaluate_quantum_thresholds(qasm_text, profile, sequence=args.dd_scheme)
+        print(f"  state_purity_Tr_rho2: {tm.state_purity_tr_rho2}")
+        print(f"  l1_coherence_norm: {tm.l1_coherence}")
+        print(f"  linear_entropy: {tm.linear_entropy}")
+        print(f"  threshold_breach: {tm.breach_detected} (step={tm.breach_step}, time_ns={tm.breach_time_ns})")
+
     if args.attribute:
         from .noise_attribution import attribute_noise
         attr = attribute_noise(qasm_text, profile)
@@ -118,6 +125,7 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
 
 
 
